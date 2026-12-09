@@ -1,6 +1,6 @@
 # TASKS
 
-- [X] T-001 Project foundation
+- [x] T-001 Project foundation
   - Satisfies: PRODUCT_SPEC.md Constraints
   - External boundary: no
   - Acceptance criteria:
@@ -8,7 +8,7 @@
     - Every check defined in TECH_STACK.md passes.
     - The checks pass under each runtime and framework version combination required by PRODUCT_SPEC.md Constraints.
 
-- [X] T-002 Verify PortOne browser SDK payment-window behavior
+- [x] T-002 Verify PortOne browser SDK payment-window behavior
   - Satisfies: PRODUCT_SPEC.md External Systems, "PortOne browser SDK" (required by FR-049, FR-050, FR-051, FR-052)
   - External boundary: yes (verification task)
   - Acceptance criteria:
@@ -21,7 +21,7 @@
     - The probe can produce a paid test payment on demand; the Payment ID and paid amount of at least one such payment are recorded.
     - The recorded observation contains no secret values.
 
-- [X] T-003 Verify PortOne payment lookup behavior
+- [x] T-003 Verify PortOne payment lookup behavior
   - Satisfies: PRODUCT_SPEC.md External Systems, "PortOne V2 payment lookup" (required by FR-021, FR-023, ERR-006, ERR-007, ERR-011)
   - External boundary: yes (verification task)
   - Acceptance criteria:
@@ -33,7 +33,7 @@
     - Recorded observation: the PortOne default API base address in effect when no override is supplied (FR-005).
     - The recorded observation contains no secret values.
 
-- [X] T-004 Publish and read configuration
+- [x] T-004 Publish and read configuration
   - Satisfies: PRODUCT_SPEC.md SCR-004 (EL-015 to EL-020, EL-022, EL-023), FR-001, FR-002, FR-004; AC-001, AC-056
   - External boundary: no
   - Acceptance criteria:
@@ -43,7 +43,7 @@
     - With EL-017, EL-022, EL-023 unset, each value is reported as absent.
     - Unit tests for the above pass.
 
-- [X] T-005 Billable customer identity
+- [x] T-005 Billable customer identity
   - Satisfies: PRODUCT_SPEC.md SCR-001 (EL-001, EL-002, EL-003), FR-003, FR-007, FR-008 to FR-012; AC-002, AC-004, AC-005, AC-006, AC-007
   - External boundary: no
   - Acceptance criteria:
@@ -58,7 +58,7 @@
     - Publishing under EL-020 places the definitions that persist Customer records in the Application, and applying them yields a working store (FR-003, AC-002).
     - Unit tests for the above pass.
 
-- [X] T-006 Prepare a payment
+- [x] T-006 Prepare a payment
   - Satisfies: PRODUCT_SPEC.md SCR-001 (EL-004), SCR-002 (EL-009, EL-010), FR-013 to FR-019, ERR-004, ERR-005; AC-002, AC-007, AC-008 to AC-012, AC-025
   - External boundary: no
   - Acceptance criteria:
@@ -74,7 +74,7 @@
     - Payment records created satisfy ARCHITECTURE.md INV-07 for status PENDING.
     - Unit tests for the above pass.
 
-- [X] T-007 Payment history
+- [x] T-007 Payment history
   - Satisfies: PRODUCT_SPEC.md SCR-001 (EL-007, EL-008), FR-031, FR-032; AC-026, AC-027
   - External boundary: no
   - Acceptance criteria:
@@ -85,7 +85,7 @@
     - EL-008 returns null for an unknown Payment ID and for another model's Payment ID (AC-027).
     - Unit tests for the above pass.
 
-- [X] T-008 Publish checkout stubs and render the checkout page
+- [x] T-008 Publish checkout stubs and render the checkout page
   - Satisfies: PRODUCT_SPEC.md SCR-006 (EL-024 to EL-027, EL-029, EL-030), FR-040 to FR-044, ERR-013; AC-039, AC-040, AC-041 (checkout route), AC-042, AC-052 (Initial state), AC-053
   - External boundary: no
   - Acceptance criteria:
@@ -98,7 +98,7 @@
     - EL-027 renders the text supplied for the current state, without changing any behavior.
     - Unit tests for the above pass.
 
-- [X] T-009 Prepare action of the checkout stubs
+- [x] T-009 Prepare action of the checkout stubs
   - Satisfies: PRODUCT_SPEC.md SCR-006 (EL-029, EL-030), FR-042, FR-045, FR-046, FR-047; AC-041 (prepare route), AC-043, AC-044
   - External boundary: no
   - Acceptance criteria:
@@ -109,7 +109,7 @@
     - A failure raised by preparation propagates unmodified to the Application's error handling (ARCHITECTURE.md RD-18, Failure Boundaries).
     - Unit tests for the above pass.
 
-- [X] T-010 Verify PortOne payment cancellation behavior
+- [x] T-010 Verify PortOne payment cancellation behavior
   - Satisfies: PRODUCT_SPEC.md External Systems, "PortOne V2 payment cancellation" (required by FR-025, FR-026, FR-027, FR-028, ERR-011)
   - External boundary: yes (verification task)
   - Acceptance criteria:
@@ -123,7 +123,7 @@
     - The probe uses paid payments produced as in T-002.
     - The recorded observation contains no secret values.
 
-- [X] T-011 Complete a payment against live PortOne
+- [x] T-011 Complete a payment against live PortOne
   - Satisfies: PRODUCT_SPEC.md SCR-001 (EL-005), FR-005, FR-006, FR-020 to FR-024, ERR-001, ERR-003, ERR-006, ERR-007, ERR-011; AC-013 to AC-017, AC-024, AC-036, AC-037, AC-038
   - External boundary: yes
   - Acceptance criteria:
@@ -144,7 +144,7 @@
     - After every outcome the record satisfies ARCHITECTURE.md INV-05, INV-07, INV-08.
     - Unit tests for the above pass.
 
-- [X] T-012 Refund a payment against live PortOne
+- [x] T-012 Refund a payment against live PortOne
   - Satisfies: PRODUCT_SPEC.md SCR-001 (EL-006), FR-007, FR-025 to FR-030, ERR-001, ERR-003, ERR-008 to ERR-011, FLOW-002; AC-003, AC-017 to AC-024, AC-036
   - External boundary: yes
   - Acceptance criteria:
@@ -165,7 +165,7 @@
     - After every outcome the record satisfies ARCHITECTURE.md INV-05, INV-06, INV-07.
     - Unit tests for the above pass.
 
-- [X] T-013 Receive PortOne webhooks as events
+- [x] T-013 Receive PortOne webhooks as events
   - Satisfies: PRODUCT_SPEC.md SCR-003 (EL-011 to EL-014), SCR-005 (EL-021), FR-033 to FR-039, ERR-002, ERR-012, FLOW-003; AC-028 to AC-035
   - External boundary: yes
   - Acceptance criteria:
@@ -184,7 +184,7 @@
     - The same verified request delivered twice dispatches two events (ARCHITECTURE.md RD-20).
     - Unit tests for the above pass.
 
-- [X] T-014 Complete action of the checkout stubs against live PortOne
+- [x] T-014 Complete action of the checkout stubs against live PortOne
   - Satisfies: PRODUCT_SPEC.md SCR-006 (EL-029, EL-030), FR-042, FR-053, FR-054, ERR-014, ERR-015; AC-041 (complete route), AC-050, AC-054, AC-055
   - External boundary: yes
   - Acceptance criteria:
@@ -197,7 +197,7 @@
     - An unauthenticated POST does not reach the controller action and changes no record (FR-042, AC-041).
     - Unit tests for the above pass.
 
-- [X] T-015 Browser checkout flow against the live PG payment window
+- [x] T-015 Browser checkout flow against the live PG payment window
   - Satisfies: PRODUCT_SPEC.md SCR-006 (EL-025 to EL-028), FR-048 to FR-052, FR-055, FR-056, FLOW-005; AC-045 to AC-049, AC-051, AC-052
   - External boundary: yes
   - Acceptance criteria:
@@ -214,7 +214,7 @@
     - EL-026 is disabled in Loading and Success and enabled in Initial and Error (AC-052).
     - Unit tests with an SDK test double traced to the T-002 recording pass.
 
-- [X] T-016 Migrate live browser checkout tests to Orchestra Testbench Dusk
+- [x] T-016 Migrate live browser checkout tests to Orchestra Testbench Dusk
   - Satisfies: TECH_STACK.md §1 (orchestra/testbench-dusk), §2 (tests/E2E/, phpunit.dusk.xml), §4 (live browser tests use Testbench Dusk against Workbench, headed, Dusk loginAs(), no PHP built-in router), §6 (require-dev, export-ignore for phpunit.dusk.xml); replaces the router-based PortOneCheckoutFlowTest live browser path
   - External boundary: yes
   - Acceptance criteria:
@@ -231,7 +231,7 @@
     - Each live test is runnable on its own: it creates any payment it consumes and requires no other live test to run first (TECH_STACK.md §4).
     - Unit tests unaffected pass.
 
-- [X] T-017 Relocate live verification probes out of tests/
+- [x] T-017 Relocate live verification probes out of tests/
   - Satisfies: TECH_STACK.md §2 (tools/probes/), §4 (probes are a documented exception to the no-router rule), §6 (export-ignore for tools/probes/); preserves T-002/T-003 probe coverage
   - External boundary: yes (probes observe external behavior)
   - Acceptance criteria:
@@ -242,7 +242,7 @@
     - TECH_STACK.md states explicitly that the no-PHP-built-in-server-router rule applies to live tests, and that probes are a documented exception.
     - The existing observation JSON files produced by the probes remain valid inputs to the live tests.
 
-- [X] T-018 Remove paid-id dependencies between live tests (superseded by T-016)
+- [x] T-018 Remove paid-id dependencies between live tests (superseded by T-016)
   - Satisfies: TECH_STACK.md §4 (each live test is runnable on its own); keeps PaymentCompletion and CheckoutCompletion as two tests
   - External boundary: yes
   - Acceptance criteria:
@@ -250,7 +250,7 @@
     - The payment-lookup probe observation remains the INPUT for the not-paid path.
     - PaymentCompletion and CheckoutCompletion remain two separate tests (no merge).
 
-- [X] T-019 Audit recorded observations and mocks against MOCK_RULES
+- [x] T-019 Audit recorded observations and mocks against MOCK_RULES
   - Satisfies: AGENTS.md MOCK_RULES; verification/hygiene task, non-blocking
   - External boundary: n/a (audit)
   - Acceptance criteria:
@@ -259,7 +259,7 @@
     - Re-verification is scheduled for any observation whose external behavior may have changed.
     - Findings are reported; no code change is required unless a traceable-source violation is found.
 
-- [X] T-020 Workbench sample shop and product lookup in the checkout stubs
+- [x] T-020 Workbench sample shop and product lookup in the checkout stubs
   - Satisfies: PRODUCT_SPEC.md FR-043, FR-045, FR-045a, FR-046, FR-048, AC-042, AC-043; TECH_STACK.md §1 (Vite, laravel-vite-plugin, Tailwind CSS v4 for workbench/), §4 (composer serve developer guide and sample shop; the served Workbench app reads the local .env, PHPUnit runs do not), §6 (package.json is dev-only), §8 (bundlers allowed for tests/ and workbench/)
   - External boundary: yes (the changed stub script runs in the browser against live PortOne)
   - Acceptance criteria:
@@ -274,7 +274,7 @@
     - Unit tests for the stubs and the sample shop pass; composer live passes with the changed stub script.
     - docs/TESTING.md §1.2 describes the developer guide, the sample shop, and the build.
 
-- [X] T-021 Verify PortOne lookup of abandoned payments
+- [x] T-021 Verify PortOne lookup of abandoned payments
   - Satisfies: PRODUCT_SPEC.md External Systems "PortOne V2 lookup of abandoned payments" [UNVERIFIED] (required by FR-061, FR-021)
   - External boundary: yes (verification task)
   - Acceptance criteria:
@@ -286,7 +286,7 @@
     - The human confirms which results mean "never paid"; PRODUCT_SPEC.md External Systems is updated with them and the [UNVERIFIED] mark is cleared only after that confirmation.
     - Secrets are not recorded.
 
-- [X] T-022 Expire and prune abandoned PENDING payments
+- [x] T-022 Expire and prune abandoned PENDING payments
   - Satisfies: PRODUCT_SPEC.md SCR-007 (EL-031, EL-032, EL-035), SCR-004 (EL-033, EL-034), FR-021, FR-022, FR-057 to FR-065, FLOW-006, ERR-008, ERR-016, AC-057 to AC-066; ARCHITECTURE.md SF-7, SF-8, CMP-15, CMP-16, RD-25 to RD-29; TECH_STACK.md §1 (illuminate/console, illuminate/queue), §3 (Artisan command, ShouldQueue job, MassPrunable)
   - Depends on: T-021 (done; FR-061 results: PAYMENT_NOT_FOUND, READY, FAILED)
   - External boundary: yes (the expiry job looks up live PortOne)
@@ -301,7 +301,7 @@
     - An E2E test runs the expiry job against live PortOne for a paid, a closed-window, and a never-opened payment and matches the T-021 recording.
     - README and docs/TESTING.md describe scheduling portone:expire-pending and model:prune and running a queue worker.
 
-- [X] T-023 Workbench queue and scheduler sample
+- [x] T-023 Workbench queue and scheduler sample
   - Satisfies: TECH_STACK.md §4 (Workbench sample shop); demonstrates T-022 and the webhook-to-completion pattern in the Application's own code
   - Depends on: T-022
   - External boundary: yes (the sample shop pays and looks up live PortOne)
@@ -312,7 +312,7 @@
     - The developer guide's feature map lists expiry and pruning.
     - Unit tests cover the listener, the schedule registration, and the new pages; the human runs the sample flow by hand against live PortOne. (Done for the expiry flow against live PortOne; the webhook-to-completion path is covered by unit tests with recorded webhook types instead of a live ngrok run, by owner decision.)
 
-- [X] T-024 Order completion page in the checkout stubs
+- [x] T-024 Order completion page in the checkout stubs
   - Satisfies: PRODUCT_SPEC.md SCR-006 (EL-029, EL-030, EL-036), FR-040, FR-042, FR-053, FR-055, FR-066, FR-067, FLOW-005 step 7, AC-039, AC-050, AC-051, AC-067, AC-068; ARCHITECTURE.md SF-5, CMP-11, CMP-13, CMP-14, CMP-17, DF-5, INV-18, INV-23
   - External boundary: yes (the changed stub script runs in the browser against live PortOne)
   - Acceptance criteria:
@@ -325,7 +325,7 @@
     - README describes the completion page.
 
 
-- [X] T-025 Cancel a payment automatically when the paid amount differs
+- [x] T-025 Cancel a payment automatically when the paid amount differs
   - Satisfies: PRODUCT_SPEC.md FR-022, FR-064, FR-068 to FR-072, ERR-007, ERR-008, ERR-011, ERR-016, SCR-002, SCR-004 (EL-037), FLOW-001 step 5, FLOW-006 step 4a, AC-016, AC-021, AC-061, AC-062, AC-069 to AC-072; ARCHITECTURE.md SF-2, SF-7, SF-9, CMP-06, CMP-07, INV-05 to INV-07, RD-31 to RD-33
   - Depends on: T-010 (cancellation observed), T-022
   - External boundary: yes (the automatic cancellation is a live PortOne request)
@@ -341,21 +341,21 @@
     - An E2E test pays a prepared payment on live PortOne, makes the record's amount differ from the paid total (what PortOne and the Package see when the browser's totalAmount is tampered), and checks for both completePayment and the expiry job that PortOne reports the payment cancelled and the record is AMOUNT_MISMATCH_CANCELLED; a repeated completePayment sends no PortOne request.
     - README and CHANGELOG describe the behavior, the new statuses, and the configuration key, and CHANGELOG marks the new statuses as a compatibility note.
 
-- [X] T-026 Publish only missing migrations on upgrade
+- [x] T-026 Publish only missing migrations on upgrade
   - Satisfies: PRODUCT_SPEC.md FR-003a, AC-073; ARCHITECTURE.md RD-34
   - External boundary: no
   - Acceptance criteria:
     - vendor:publish --tag=portone-migrations in an Application that already published the create migrations under other dates copies only the missing migrations; a second run copies nothing.
     - README has an upgrade section with the exact steps per version.
 
-- [X] T-027 Document configuration keys added per version
+- [x] T-027 Document configuration keys added per version
   - Satisfies: PRODUCT_SPEC.md SCR-004
   - External boundary: no
   - Acceptance criteria:
     - README lists the configuration keys added in each version since v0.3.0 with their environment variables and defaults.
     - docs/CONVENTIONS.md requires updating that list whenever a configuration key is added.
 
-- [X] T-028 Dispatch an event per transaction webhook type
+- [x] T-028 Dispatch an event per transaction webhook type
   - Satisfies: PRODUCT_SPEC.md SCR-005 (EL-038 to EL-041), FR-073 to FR-075, AC-074, AC-075; ARCHITECTURE.md RD-36
   - External boundary: yes (PortOne delivers the webhooks)
   - Acceptance criteria:
@@ -364,13 +364,13 @@
     - Unit tests use the recorded Paid and Cancelled bodies and, for PartialCancelled and Failed, bodies in the documented shape.
     - An E2E test receives PartialCancelled and Failed webhooks from live PortOne through ngrok, checks the typed events, and records the bodies.
 
-- [X] T-029 Complete a payment by Payment ID
+- [x] T-029 Complete a payment by Payment ID
   - Satisfies: PRODUCT_SPEC.md SCR-008 (EL-042), FR-076, FR-077, ERR-017, AC-076; ARCHITECTURE.md RD-37
   - External boundary: no (uses the lookup and cancellation verified by T-003, T-010, T-025)
   - Acceptance criteria:
     - PaymentOperations::completeByPaymentId follows the rules of completePayment for any Billable model and throws PaymentNotFoundException for an unknown Payment ID.
 
-- [X] T-030 Expose the raw PortOne payment response
+- [x] T-030 Expose the raw PortOne payment response
   - Satisfies: PRODUCT_SPEC.md SCR-008 (EL-043, EL-044), FR-078 to FR-080, AC-077; ARCHITECTURE.md RD-38
   - External boundary: yes (PortOne payment lookup)
   - Acceptance criteria:
@@ -378,7 +378,7 @@
     - portone:payment prints it as JSON with the keys of FR-079 redacted, and unchanged with --raw.
     - An E2E test runs the command against a live paid test payment and records the redacted response.
 
-- [X] T-031 Record paid_amount for every confirmed payment
+- [x] T-031 Record paid_amount for every confirmed payment
   - Satisfies: PRODUCT_SPEC.md FR-023, FR-060, AC-078; ARCHITECTURE.md INV-07, RD-35
   - External boundary: no
   - Acceptance criteria:
@@ -386,14 +386,14 @@
     - A migration backfills paid_amount = amount for PAID, PARTIALLY_CANCELLED, and CANCELLED records with a null paid_amount.
     - The Payment model PHPDoc describes the new meaning.
 
-- [X] T-032 Report the cancelled amount in the gateway result
+- [x] T-032 Report the cancelled amount in the gateway result
   - Satisfies: PRODUCT_SPEC.md External Systems "PortOne V2 payment lookup" (cancelled amount); ARCHITECTURE.md Core Concepts (Gateway result), CMP-08
   - External boundary: no (amount.cancelled was recorded live by T-010 and T-030)
   - Acceptance criteria:
     - GatewayPayment has cancelledAmount (int or null), read from amount.cancelled of the lookup response; existing constructor calls keep working.
     - Unit tests use values traced to the T-010 and T-030 recordings.
 
-- [X] T-033 Gateway test double
+- [x] T-033 Gateway test double
   - Satisfies: PRODUCT_SPEC.md SCR-009 (EL-049), FR-089 to FR-091, AC-086; ARCHITECTURE.md CMP-18
   - Depends on: T-032
   - External boundary: no (mirrors CMP-08 behavior recorded by T-003, T-010, T-021)
@@ -402,7 +402,7 @@
     - Assertions on lookup counts and cancellation requests; one call binds it into the container.
     - README documents it.
 
-- [X] T-034 Synchronize cancellations from PortOne
+- [x] T-034 Synchronize cancellations from PortOne
   - Satisfies: PRODUCT_SPEC.md FR-039, FR-081 to FR-084, ERR-018, SCR-003, SCR-005, SCR-008 (EL-045), AC-034, AC-079 to AC-084; ARCHITECTURE.md SF-4, SF-10, DF-9, CMP-06, CMP-07, CMP-10, RD-39, INV-05, INV-14
   - Depends on: T-032
   - External boundary: yes (PortOne delivers the cancellation webhooks; the sync looks PortOne up)
@@ -414,7 +414,7 @@
     - An E2E test receives live Cancelled and PartialCancelled webhooks after refunds made in the PortOne console through ngrok, checks the synced record, and records the result.
     - README's 업그레이드 section lists the behavior change as a compatibility note.
 
-- [X] T-035 Dispatch expiry result events
+- [x] T-035 Dispatch expiry result events
   - Satisfies: PRODUCT_SPEC.md SCR-007 (EL-046 to EL-048), FR-085 to FR-088, AC-085; ARCHITECTURE.md SF-7, CMP-07, RD-40
   - Depends on: T-022, T-025
   - External boundary: yes (the expiry job looks up live PortOne)
@@ -424,7 +424,7 @@
     - The live expiry E2E test checks the events for a paid, a closed-window, and a never-opened payment and records them.
     - README's 업그레이드 section lists the new events.
 
-- [X] T-036 Signed webhook test helper and local replay command
+- [x] T-036 Signed webhook test helper and local replay command
   - Satisfies: PRODUCT_SPEC.md SCR-009 (EL-050, EL-051), FR-092 to FR-094, ERR-019, AC-087, AC-088; ARCHITECTURE.md CMP-19, CMP-20, RD-41
   - Depends on: cable8mm/portone-php v0.4.1 with Webhook\WebhookSigner (requested by the owner separately)
   - External boundary: yes (the replay command sends HTTP to the served Application)
@@ -434,7 +434,7 @@
     - portone:webhook-replay refuses production without --force and prints the response status.
     - README documents both.
 
-- [X] T-037 Single redirect checkout flow for mobile PG windows
+- [x] T-037 Single redirect checkout flow for mobile PG windows
   - Satisfies: PRODUCT_SPEC.md SCR-006 (EL-052), FR-047, FR-049, FR-051, FR-052, FR-055, FR-056, FR-066, FR-067, FLOW-005; ARCHITECTURE.md SF-5, DF-5, CMP-11, CMP-12, CMP-13, CMP-17
   - Depends on: cable8mm/portone-php v0.5.0 with Browser\RedirectResult, Browser\BrowserPaymentRequest, and the Payment amount accessors (owner-confirmed)
   - External boundary: yes (the stub script runs in the browser against live PortOne; the redirect return is a live PortOne navigation)
@@ -450,14 +450,14 @@
     - A redirect query captured from the live flow is replayed into portone-php RedirectResult::fromQuery and matches (closes the T-063 re-verification).
     - README documents the redirect flow and the local-check URL guidance (ngrok/LAN host instead of localhost).
 
-- [X] T-038 Raise cable8mm/portone-php to ^0.7.0
+- [x] T-038 Raise cable8mm/portone-php to ^0.7.0
   - Satisfies: TECH_STACK.md section 1
   - Depends on: cable8mm/portone-php v0.7.0 (its T-067)
   - External boundary: no
   - Acceptance criteria:
     - composer.json requires cable8mm/portone-php ^0.7.0; every existing test passes unchanged.
 
-- [X] T-039 Webhook log and exactly-once webhook processing
+- [x] T-039 Webhook log and exactly-once webhook processing
   - Satisfies: PRODUCT_SPEC.md SCR-003, SCR-010 (EL-060 to EL-062), FR-036, FR-039, FR-081, FR-082, FR-095 to FR-100, FR-102, FLOW-003, AC-079, AC-081, AC-082, AC-089, AC-090, AC-113; ARCHITECTURE.md SF-4, CMP-10, CMP-21, AR-15, RD-43
   - Depends on: T-038
   - External boundary: yes (live PortOne webhook redelivery)
@@ -469,7 +469,7 @@
     - A live webhook redelivered by PortOne (or replayed with the same webhook-id) is recorded once and has no second effect; the observation is recorded.
     - Unit tests and static checks pass.
 
-- [X] T-040 Payment events once per status change
+- [x] T-040 Payment events once per status change
   - Satisfies: PRODUCT_SPEC.md SCR-005, SCR-007, SCR-011 (EL-063 to EL-068), FR-085 to FR-088 (removed), FR-101, FR-103 to FR-108, AC-085, AC-091 to AC-094; ARCHITECTURE.md SF-7, SF-11, CMP-07, CMP-22, AR-16, RD-42
   - Depends on: T-039
   - External boundary: yes (Transaction.Paid webhook completion against live PortOne)
@@ -542,7 +542,7 @@
     - The EL-075 refusal of a key charged by an ACTIVE or PAST_DUE subscription (FR-123 second sentence, that part of ERR-024 and AC-102) is covered by T-047, which adds the Subscription record.
     - Unit tests and static checks pass.
 
-- [X] T-047 Subscriptions
+- [x] T-047 Subscriptions
   - Satisfies: PRODUCT_SPEC.md Outputs (Payment record fields subscription and for_subscription), SCR-013 (EL-078 to EL-086), EL-058, FR-065, FR-123, FR-131 to FR-144, FR-164 to FR-167, ERR-024, ERR-026 to ERR-028, FLOW-007, AC-066, AC-102, AC-106 to AC-110, AC-114, AC-115; ARCHITECTURE.md SF-12, SF-15, CMP-24 to CMP-27, AR-01, AR-06, AR-14, RD-45, RD-49 to RD-53
   - Depends on: T-046
   - Blocked by: none (KCP billing-key issuance verified again on 2026-11-18 by PortOneBillingKeyTest)
@@ -555,7 +555,7 @@
     - A live subscription is started, renewed once by EL-085 with a forced due time, and fails a renewal with a refused billing key into PAST_DUE; the observation is recorded.
     - Unit tests and static checks pass.
 
-- [X] T-048 Billing-key stubs (Blade)
+- [x] T-048 Billing-key stubs (Blade)
   - Satisfies: PRODUCT_SPEC.md SCR-006 (EL-092, EL-093, billing-key routes), EL-057, FR-040, FR-117, FR-155 to FR-160, ERR-022, AC-112; ARCHITECTURE.md CMP-29
   - Depends on: T-046
   - Blocked by: none (KCP billing-key issuance verified again on 2026-11-18 by PortOneBillingKeyTest)
@@ -566,7 +566,7 @@
     - The billing-key page registers a card only; the EASY_PAY parts of FR-117 and FR-156 are added by T-044.
     - Unit tests (PHPUnit, Vitest) and static checks pass.
 
-- [X] T-049 Inertia React stubs
+- [x] T-049 Inertia React stubs
   - Satisfies: PRODUCT_SPEC.md SCR-014 (EL-087 to EL-091), EL-059, FR-150 to FR-154, FLOW-008, AC-111; TECH_STACK.md section 1 and section 4; ARCHITECTURE.md SF-16, CMP-28, RD-46
   - Depends on: T-048, T-053
   - Blocked by: none (KCP billing-key issuance verified again on 2026-11-18 by PortOneBillingKeyTest)
@@ -587,7 +587,7 @@
     - CHANGELOG.md is not edited by hand.
     - Tag v0.7.0 is released after CI passes.
 
-- [X] T-051 README and release v0.8.0
+- [x] T-051 README and release v0.8.0
   - Satisfies: PRODUCT_SPEC.md Purpose (subscriptions, billing-key and Inertia React stubs); TECH_STACK.md section 6
   - Depends on: T-047, T-048, T-049, T-050
   - External boundary: no
@@ -606,7 +606,7 @@
     - README documents setting the receipt URL on EL-049.
     - Unit tests and static checks pass.
 
-- [X] T-053 Inertia React checkout stubs and release v0.7.2
+- [x] T-053 Inertia React checkout stubs and release v0.7.2
   - Satisfies: PRODUCT_SPEC.md SCR-014 (EL-087, EL-088, EL-090, EL-091), EL-059, FR-150 to FR-153, FLOW-008; TECH_STACK.md section 1, section 4, and section 6; ARCHITECTURE.md SF-16, CMP-28
   - Depends on: T-050
   - External boundary: yes (browser payment window)
@@ -621,7 +621,7 @@
     - CHANGELOG.md is not edited by hand.
     - Tag v0.7.2 is released after CI passes; it adds no breaking change to v0.7.0.
 
-- [X] T-054 Immutable dates and release v0.7.3
+- [x] T-054 Immutable dates and release v0.7.3
   - Satisfies: PRODUCT_SPEC.md Constraints; TECH_STACK.md section 1 and section 6
   - Depends on: T-053
   - External boundary: no
@@ -631,7 +631,7 @@
     - CHANGELOG.md is not edited by hand.
     - Tag v0.7.3 is released after CI passes; it adds no breaking change to v0.7.2.
 
-- [X] T-055 Buyer name in the checkout stubs and release v0.7.4
+- [x] T-055 Buyer name in the checkout stubs and release v0.7.4
   - Satisfies: PRODUCT_SPEC.md FR-047, EL-052
   - Depends on: T-054; cable8mm/portone-php T-069 (BrowserPaymentRequest customerName, v0.8.0)
   - External boundary: no (`customer.fullName` is a field of the documented browser SDK `customer` object; replworks/digikey T-067 live-verified it on the KCP test channel on 2026-11-17)

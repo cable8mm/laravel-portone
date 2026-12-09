@@ -182,20 +182,110 @@ If none is named, use the first unchecked task in TASKS.md, from top to bottom.
 
 ## TASK_EXECUTION
 
+`repl` is required. Before the first task of a session, run `repl --version`.
+If `repl` is missing or a command below is unknown, stop and ask the human to install or upgrade it.
+
 For every task:
 
-1. Read PRODUCT_SPEC.md
-2. Read TECH_STACK.md
-3. Read ARCHITECTURE.md
-4. Read task definition
+1. Read TECH_STACK.md in full.
+2. Read the task definition and the definitions it references:
+   run `repl next --json`, or `repl task <task ID> --json` for a task named by the human.
+3. Read only the parts of PRODUCT_SPEC.md and ARCHITECTURE.md the task needs: the definitions from step 2,
+   `repl show <identifier>... --json` for any other identifier, and each section the task names without an identifier.
+4. Read the whole document whenever the parts you read leave a requirement, a constraint, or a conflict unclear.
 5. If the task touches a domain that is not covered by verified knowledge in PRODUCT_SPEC.md, TECH_STACK.md, or ARCHITECTURE.md: stop. Mark the relevant section UNVERIFIED (see UNVERIFIED_MARK). Do not implement against an UNVERIFIED section. Require explicit human confirmation before continuing.
 6. Implement
 7. Write unit tests for internal logic
-8. If the task touches an EXTERNAL_BOUNDARY: write an E2E test against the live boundary. A mocked test alone does not satisfy this step. If the live boundary is unreachable, stop and report. Do not mark the task `[X]`.
+8. If the task touches an EXTERNAL_BOUNDARY: write an E2E test against the live boundary. A mocked test alone does not satisfy this step. If the live boundary is unreachable, stop and report. Do not mark the task `[x]`.
 9. Run all tests
-10. Mark the completed task `[X]` in TASKS.md
-11. Stop
-    Do not start another task automatically.
+10. Mark the completed task `[x]` in TASKS.md
+11. Deliver and continue (see AUTO_RUN)
+
+---
+
+## SUBSESSION_ORCHESTRATION
+
+Goal: keep the main session context small and reduce total token usage.
+Subsession = a separate agent context started by the main session
+(Claude Code subagent / Task tool, or any equivalent).
+If the runtime cannot create one, run TASK_EXECUTION in the main session.
+
+The main session is the orchestrator. It decides how to delegate:
+one subsession per task, or several tasks per subsession when that saves tokens.
+Subsessions run one at a time, never in parallel.
+
+Invariants:
+
+1. The main session owns all human communication.
+   A subsession never asks the human. On any STOP condition it stops and
+   reports the branch, the task ID, and the decision needed.
+2. The main session confirms delivery identities once and passes them on.
+3. Branch, commit, PR, and squash merge stay per task, even in a batch.
+4. A subsession report is a claim. The main session verifies merge state
+   and CI with `gh` before continuing.
+5. Every rule in this file applies inside a subsession,
+   including IGNORE, MOCK_RULES, and TASK_EXECUTION step 8 (E2E).
+6. For HUMAN_OWNED_CHANGES, the subsession stops after the diff and test
+   results. The main session obtains approval and instructs the commit.
+
+---
+
+## AUTO_RUN
+
+AUTO_RUN applies only to tasks from TASKS.md.
+Any other change the human requests in the session is committed only after human review.
+
+Repeat TASK_SELECTION and TASK_EXECUTION until no unchecked task remains.
+Do not stop between tasks. Do not ask for approval to start a task.
+
+Before the first git operation of a session, ask the human to confirm
+the delivery identities. Fill in every value and ask in this form:
+
+Commit author: <human name> <human email>
+Committer: <AI name> <noreply email>
+Co-authored-by: <AI name> <noreply email> (unless requested or driven by a human)
+PR creator / assignee / merger: <bot account>
+Is this correct?
+
+Fill missing values using available context, including `gh` commands. Show the
+complete values and ask: "<values>. Is this correct?" Wait for the human's
+confirmation before any git operation.
+
+Per task:
+
+1. Pull main.
+2. Create branch `t-NNN-slug`.
+3. Implement and test (TASK_EXECUTION).
+4. Commit with the human as author (name and email) and the agent that
+   wrote the code as committer (name and noreply email of that agent).
+   Add a `Co-authored-by` trailer for that agent
+   unless the change was requested or driven by a human.
+   Add no other `Co-authored-by` trailer.
+5. Open a PR as the bot account. Assignee: bot account.
+6. Squash merge only after every CI check on the PR has passed.
+   Pending is not passed. If no CI is configured, there is no gate.
+   Wait for CI yourself: run `gh pr checks <PR> --watch --fail-fast`
+   in the background and merge when it exits with all checks passed.
+   Do not ask the human to check CI.
+   If a check fails, fix it per TASK_EXECUTION or stop and report.
+7. Pull main and start the next task.
+
+Never commit or merge directly to main.
+Commit messages and the PR title follow Conventional Commits.
+Merge message: use the one GitHub generates. Do not set a custom subject or body.
+
+Stop and ask the human only when:
+
+```text
+an UNVERIFIED gap needs a decision
+documents conflict
+a task is invalidated, or a spec/task/stack/architecture change is needed
+a human-requested change is awaiting review
+a live EXTERNAL_BOUNDARY is unreachable
+a task requires a Developer decision
+a manual or permission step is required
+tests or CI cannot be fixed
+```
 
 ---
 
@@ -219,6 +309,23 @@ inferred event flow
 If a mock's values cannot be traced to a recorded observation or a spec, do not write it.
 Any code touching an EXTERNAL_BOUNDARY requires at least one live observation before it may be mocked.
 Re-verify mocks when the external system's behavior may have changed.
+
+---
+
+## PROBE_PATHS
+
+A probe is throwaway code run to observe behavior and inform a design or technical decision.
+Do not ask the human where to store a probe. Use these paths:
+
+```text
+Code:    probes/<YYYY-MM-DD>-<slug>/
+Report:  .replworks/observations/<YYYY-MM-DD>-<slug>.md
+```
+
+Code and report share the same `<YYYY-MM-DD>-<slug>`.
+
+Probe reports are indexed in `.replworks/observations/README.md`.
+When a probe finishes or is retired, add or update its line there; the index shows current state only.
 
 ---
 
@@ -289,16 +396,28 @@ reference in the same change; preserve each task's content and completion state.
 ## HUMAN_OWNED_CHANGES
 
 Content and visual design are human-owned.
-They are not specified in PRODUCT_SPEC.md and are not tracked in TASKS.md.
+Their exact values are not specified in PRODUCT_SPEC.md and are not tracked in TASKS.md.
+Their direction is the Design Brief in PRODUCT_SPEC.md.
 
 ```text
 Content:       wording, copy, translations, images, data text
-Visual design: styling, spacing, colors, typography, imagery, visual polish
+Visual design: layout (placement, grouping, visual hierarchy), styling,
+               spacing, colors, typography, imagery, visual polish
 ```
 
 Not human-owned: which screens and elements exist, their purpose,
-their arrangement relative to each other, their states, and their interactions.
+their states, their interactions, and any order PRODUCT_SPEC.md states.
 These are specified in PRODUCT_SPEC.md.
+
+PRODUCT_SPEC.md elements are content requirements, not a page outline.
+An element need not map to one section of the page.
+Elements may be combined, split, or presented visually.
+PRODUCT_SPEC.md sentences are not visible copy.
+
+When a task builds a screen and the human has not provided its content
+or visual design, author them following the Design Brief.
+Follow the Design Brief's platform guideline as closely as possible.
+Deviate only where PRODUCT_SPEC.md requires it.
 
 When the human explicitly asks for such a change in the session:
 
@@ -308,11 +427,11 @@ When the human explicitly asks for such a change in the session:
    If the change would, stop (see PRODUCT_SPEC_CHANGES).
 3. Do not record the change in TASKS.md or any other document.
 4. Run the verification commands defined in TECH_STACK.md.
-5. Stop.
+5. Show the diff and test results. After explicit human approval, commit, open the PR, and merge by AUTO_RUN steps 4-6 (merge only after CI passes).
+6. Stop.
 
-Never make such changes on your own initiative.
-If a task needs content or styling and none is provided,
-use neutral placeholders and report them when you stop.
+Never change content or visual design that the human provided or
+approved, except when the human asks.
 
 ---
 
@@ -356,5 +475,6 @@ Task is complete only when:
 - code runs
 - unit tests pass
 - E2E tests pass for any EXTERNAL_BOUNDARY code touched
+- the PR is merged
 
-Then stop.
+Then continue with the next task.

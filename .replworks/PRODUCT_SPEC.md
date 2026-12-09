@@ -292,7 +292,10 @@
 - Purpose: the Laravel event dispatched for each verified webhook.
 - Elements:
   - EL-021: WebhookReceived event with property webhook (the verified webhook object) and property webhookId (the value of the webhook-id header). Purpose: let the Developer react to webhooks. User action: listen.
-  - EL-038 to EL-041: Removed. Superseded by the payment events of SCR-011, which are dispatched once per status change whatever its source.
+  - EL-038: Removed. Superseded by the payment events of SCR-011, which are dispatched once per status change whatever its source.
+  - EL-039: Removed. Superseded by the payment events of SCR-011, which are dispatched once per status change whatever its source.
+  - EL-040: Removed. Superseded by the payment events of SCR-011, which are dispatched once per status change whatever its source.
+  - EL-041: Removed. Superseded by the payment events of SCR-011, which are dispatched once per status change whatever its source.
 - States:
   - Initial: no event dispatched.
   - Populated: event dispatched.
@@ -348,7 +351,9 @@
   - EL-031: Artisan command portone:expire-pending. Purpose: start a check of every stale PENDING Payment record. User action: schedule or run.
   - EL-032: queued job that checks one PENDING Payment record with PortOne. Purpose: mark it PAID or EXPIRED. User action: none; EL-031 dispatches it and the Application's queue worker runs it.
   - EL-035: prunable definition on the Payment model. Purpose: let the Laravel model:prune command delete expired Payment records. User action: schedule model:prune for the Payment model.
-  - EL-046 to EL-048: Removed. Superseded by EL-063, EL-066, EL-067, and EL-068 with source expiry.
+  - EL-046: Removed. Superseded by EL-063, EL-066, EL-067, and EL-068 with source expiry.
+  - EL-047: Removed. Superseded by EL-063, EL-066, EL-067, and EL-068 with source expiry.
+  - EL-048: Removed. Superseded by EL-063, EL-066, EL-067, and EL-068 with source expiry.
 - States:
   - Initial: no PENDING record is older than EL-033.
   - Populated: at least one PENDING record is older than EL-033.
@@ -589,7 +594,7 @@
 - FR-078: EL-043 MUST return the decoded PortOne payment lookup response for the given Payment ID without changing any field.
 - FR-079: EL-044 MUST print the response of EL-043 as JSON. Without --raw, it MUST replace the value of every key named name, birthYear, birthMonth, birthDay, gender, email, phoneNumber, address, zipcode, number, bin, approvalNumber, accountNumber, remitteeName, remitterName, depositorName, customerIdentityNumber, pgResponse, ipAddress, userAgent, receiptUrl, or webhooks, at any depth, with the string [REDACTED].
 - FR-080: With --raw, EL-044 MUST print the response of EL-043 unchanged, except that every billingKey value is replaced by [REDACTED] (FR-130). EL-044 MUST NOT create, modify, or delete any record.
-- FR-083 (cancellation sync): Under the exclusive access of EL-006, when the Payment record status is PAID, PARTIALLY_CANCELLED, AMOUNT_MISMATCH, or DUPLICATE, the Package MUST request the payment from PortOne by Payment ID and then set exactly the following, and nothing else:
+- FR-083: (cancellation sync) Under the exclusive access of EL-006, when the Payment record status is PAID, PARTIALLY_CANCELLED, AMOUNT_MISMATCH, or DUPLICATE, the Package MUST request the payment from PortOne by Payment ID and then set exactly the following, and nothing else:
   - Record PAID or PARTIALLY_CANCELLED, PortOne status CANCELLED, PortOne cancelled amount equal to amount -> status CANCELLED, cancelled_amount = the PortOne cancelled amount.
   - Record PAID or PARTIALLY_CANCELLED, PortOne status PARTIAL_CANCELLED, PortOne cancelled amount greater than 0 and less than amount and not less than cancelled_amount -> status PARTIALLY_CANCELLED, cancelled_amount = the PortOne cancelled amount.
   - Record AMOUNT_MISMATCH, PortOne status CANCELLED, PortOne cancelled amount equal to paid_amount -> status AMOUNT_MISMATCH_CANCELLED, cancelled_amount = the PortOne cancelled amount.
