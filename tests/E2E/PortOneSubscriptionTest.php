@@ -128,9 +128,14 @@ class PortOneSubscriptionTest extends TestCase
         self::assertSame(now()->addDay()->toDateTimeString(), $pastDue->next_charge_at->toDateTimeString());
         self::assertTrue($pastDue->current_period_end->equalTo($renewed->current_period_end));
         $attempt = Payment::query()->where('subscription_id', $subscription->id)->whereKeyNot([$first->id, $renewal->id])->first();
-        $attemptLookup = $attempt === null ? null : $lookups->lookupForExpiry($attempt->payment_id);
+        $attemptPayment = null;
         if ($attempt !== null) {
+            $attemptLookup = $lookups->lookupForExpiry($attempt->payment_id);
             self::assertSame('PENDING', $attempt->status);
+            $attemptPayment = [
+                'recordStatus' => $attempt->status,
+                'portOneLookup' => $attemptLookup->found === false ? 'PAYMENT_NOT_FOUND' : $attemptLookup->status,
+            ];
         }
 
         // EL-081 on the PAST_DUE subscription ends it at once.
@@ -168,10 +173,7 @@ class PortOneSubscriptionTest extends TestCase
             'refusedRenewal' => [
                 'by' => 'BillingKeyGateway::deleteBillingKey() (the EL-075 request) without the record write, then EL-084 at the next due time',
                 'billingKeyRecordStatusAtCharge' => $attempt === null ? 'DELETED (the BillingKey.Deleted webhook arrived first; EL-076 refused without a request)' : 'ISSUED',
-                'attemptPayment' => $attempt === null ? null : [
-                    'recordStatus' => $attempt->status,
-                    'portOneLookup' => $attemptLookup?->found === false ? 'PAYMENT_NOT_FOUND' : $attemptLookup?->status,
-                ],
+                'attemptPayment' => $attemptPayment,
                 'subscription' => array_intersect_key($pastDue->toArray(), array_flip(['status', 'failed_attempts', 'current_period_end', 'next_charge_at'])),
             ],
             'cancelPastDue' => array_intersect_key($ended->toArray(), array_flip(['status', 'cancel_at_period_end', 'ended_at'])),
