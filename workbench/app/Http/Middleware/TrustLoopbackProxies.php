@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Trust forwarding headers from loopback reverse proxies (ngrok, LAN relays).
+ * Trust forwarding headers from loopback reverse proxies (cloudflared, LAN relays).
  *
  * The framework's TrustProxies middleware trusts nothing and resets the static
  * trusted-proxy list on every request, so this runs after it and restores the

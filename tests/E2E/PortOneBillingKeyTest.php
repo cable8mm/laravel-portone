@@ -15,7 +15,7 @@ use Workbench\Database\Factories\UserFactory;
 
 /**
  * T-046: a billing key is issued through the Package (EL-071, EL-073), charged once (EL-076) and deleted at PortOne;
- * the BillingKey.Deleted webhook reaching the Workbench app through ngrok marks the record DELETED (FR-127).
+ * the BillingKey.Deleted webhook reaching the Workbench app through the cloudflared tunnel marks the record DELETED (FR-127).
  *
  * The key is deleted with the Package's PortOne Gateway request (the one EL-075 sends) without the record write, so
  * only the webhook can move the record to DELETED. EL-075 on the DELETED record then refuses without a request.
@@ -54,7 +54,7 @@ class PortOneBillingKeyTest extends TestCase
 
         if ($publicUrl === '') {
             $this->markTestSkipped(
-                'Set PORTONE_WEBHOOK_PUBLIC_URL to the ngrok URL of the webhook route ('
+                'Set PORTONE_WEBHOOK_PUBLIC_URL to the cloudflared tunnel URL of the webhook route ('
                 .static::applicationBaseUrl().route('portone.webhook', absolute: false).').',
             );
         }

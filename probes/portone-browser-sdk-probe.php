@@ -14,9 +14,9 @@ if (! in_array($path, ['/', '/lookup', '/observe'], true)) {
     return false;
 }
 
-require dirname(__DIR__, 2).'/vendor/autoload.php';
+require dirname(__DIR__).'/vendor/autoload.php';
 
-Dotenv::createImmutable(dirname(__DIR__, 2))->safeLoad();
+Dotenv::createImmutable(dirname(__DIR__))->safeLoad();
 
 // Every lookup and browser observation of the abandoned-payment scenarios (T-021)
 // is appended here so it can be read after the run; it holds no secrets.
@@ -112,7 +112,7 @@ header('Content-Type: text/html; charset=UTF-8');
         <h2>Abandoned payments (T-021)</h2>
         <p>
             Every payment below is also looked up with the PortOne API directly (not the
-            Package) and logged to tools/probes/portone-abandoned-payment-log.jsonl.
+            Package) and logged to probes/portone-abandoned-payment-log.jsonl.
         </p>
         <ol>
             <li>

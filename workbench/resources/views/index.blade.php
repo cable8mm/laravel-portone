@@ -82,7 +82,7 @@
                         <tr><td class="py-2 font-bold">결제 대기 만료</td><td class="font-mono text-xs">portone:expire-pending · ExpirePendingPayment</td><td>결제 내역 → 지금 만료 검사 · 스케줄러(10분마다)</td></tr>
                         <tr><td class="py-2 font-bold">만료 건 정리</td><td class="font-mono text-xs">model:prune --model=Payment (MassPrunable)</td><td>스케줄러(매일)</td></tr>
                         <tr><td class="py-2 font-bold">만료 건 복구</td><td class="font-mono text-xs">completePayment() on EXPIRED</td><td>만료된 결제 상세 → 결제 확인</td></tr>
-                        <tr><td class="py-2 font-bold">웹훅</td><td class="font-mono text-xs">POST {{ $webhookPath }} · WebhookReceived</td><td>웹훅 로그 (ngrok 필요)</td></tr>
+                        <tr><td class="py-2 font-bold">웹훅</td><td class="font-mono text-xs">POST {{ $webhookPath }} · WebhookReceived</td><td>웹훅 로그 (공개 터널 필요)</td></tr>
                         <tr><td class="py-2 font-bold">체크아웃 스텁</td><td class="font-mono text-xs">portone.checkout · prepare · complete</td><td>상품 상세 → 결제</td></tr>
                     </tbody>
                 </table>

@@ -4,12 +4,12 @@
 
 1. **오프라인 (CI)** — `composer test` + `npm test`. 네트워크 없이, 포트원 호출은
    테스트 더블로 대체합니다. PR마다 자동 실행.
-2. **Live / E2E (수동)** — 실제 포트원 테스트 채널·브라우저·(웹훅은) ngrok으로 돌립니다.
+2. **Live / E2E (수동)** — 실제 포트원 테스트 채널·브라우저·(웹훅은) cloudflared 터널로 돌립니다.
    사람이 PG 결제창을 조작해야 하므로 **CI에서는 절대 실행하지 않고**, `composer live`로만
    실행합니다.
 
 > 근거: `.replworks/TECH_STACK.md` §4 — "Live verification MUST NOT run in CI.",
-> "Live webhook verification MUST use an ngrok public URL."
+> "Live webhook verification MUST use the fixed public hostname of a named cloudflared tunnel that forwards to the Testbench Dusk serve port; ngrok MUST NOT be used."
 
 ---
 
@@ -68,7 +68,7 @@ composer serve   # composer build(에셋 + DB) 후 testbench serve (기본 http:
   상점(`/shop`)으로 이동합니다.
 - 상점 흐름: 상품 목록 → 상품 상세(아무것도 저장하지 않음) → **주문서**(체크아웃 스텁 `show`) →
   **결제하기**(`prepare`가 PENDING 생성) → 포트원 결제창(사람이 조작, 리다이렉트 복귀) → 주문 완료·실패 화면 →
-  결제 내역·상세 → **전액 취소** / **부분 취소**(여러 번 나눠서). 검증된 웹훅은 **웹훅 로그**에 쌓입니다(로컬에서는 ngrok 필요, §2.5).
+  결제 내역·상세 → **전액 취소** / **부분 취소**(여러 번 나눠서). 검증된 웹훅은 **웹훅 로그**에 쌓입니다(로컬에서는 cloudflared 터널 필요, §2.5).
 - 패키지의 모든 기능을 상점에서 해 볼 수 있습니다. 안내 페이지의 **패키지 기능 지도**가 기능별 위치를 보여 줍니다.
   - 포트원 고객(`hasPortOneId`·`portOneId`·`createOrGetPortOneCustomerId`): **고객** 화면
   - 결제 대기 건 다시 확인(`completePayment`): 결제 상세의 **포트원에서 결제 확인**
@@ -162,19 +162,19 @@ composer live -- --filter PortOneCheckoutFlowTest    # 하나만
 
 | 테스트                           | 결제창 조작                         | 추가 요구사항                                                                     |
 | -------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------- |
-| `PortOneCheckoutCompletionTest`  | 10,000원 결제 1회 완료              | 조회 probe 관측(`tools/probes/portone-payment-lookup-observation.json`)           |
+| `PortOneCheckoutCompletionTest`  | 10,000원 결제 1회 완료              | 조회 probe 관측(`probes/portone-payment-lookup-observation.json`)           |
 | `PortOneCheckoutFlowTest`        | 10,000원 결제 1회 완료, 1회 창 닫기 | —                                                                                 |
 | `PortOnePaymentCancellationTest` | 100원 결제 2회 완료                 | —                                                                                 |
 | `PortOnePaymentCompletionTest`   | 100원 결제 1회 완료                 | 조회 probe 관측                                                                   |
 | `PortOneAmountMismatchTest`      | 100원 결제 2회 완료                 | — (결제 뒤 레코드 금액을 1000원으로 바꿔 불일치를 만들고, 자동 취소를 확인)       |
 | `PortOnePaymentCommandTest`      | 100원 결제 1회 완료                 | — (`portone:payment` 출력을 확인하고, 가린 응답을 기록한 뒤 취소)                 |
-| `PortOneWebhookEventsTest`       | 1,000원 결제 1회 완료, 1회 창 닫기  | `PORTONE_WEBHOOK_PUBLIC_URL`, `PORTONE_WEBHOOK_SECRET`, ngrok (§2.5)              |
+| `PortOneWebhookEventsTest`       | 1,000원 결제 1회 완료, 1회 창 닫기  | `PORTONE_WEBHOOK_PUBLIC_URL`, `PORTONE_WEBHOOK_SECRET`, 터널 (§2.5)               |
 | `PortOnePaymentRefundTest`       | 100원 1회 + 10,000원 2회 결제 완료  | 취소 테스트 관측(이미 취소된 결제 ID, 재사용 가능)                                |
-| `PortOnePaymentExpiryTest`       | 100원 결제 1회 완료, 1회 창 닫기    | 버려진 결제 probe 관측(`tools/probes/portone-abandoned-payment-observation.json`) |
-| `PortOneWebhookTest`             | 100원 결제 1회 완료                 | `PORTONE_WEBHOOK_PUBLIC_URL`, `PORTONE_WEBHOOK_SECRET`, ngrok (§2.5)              |
-| `PortOneCancellationSyncTest`    | 1,000원 결제 1회 완료               | ngrok (§2.5), 포트원 콘솔에서 300원 부분 취소 → 나머지 700원 취소 (안내에 따라)   |
+| `PortOnePaymentExpiryTest`       | 100원 결제 1회 완료, 1회 창 닫기    | 버려진 결제 probe 관측(`probes/portone-abandoned-payment-observation.json`) |
+| `PortOneWebhookTest`             | 100원 결제 1회 완료                 | `PORTONE_WEBHOOK_PUBLIC_URL`, `PORTONE_WEBHOOK_SECRET`, 터널 (§2.5)               |
+| `PortOneCancellationSyncTest`    | 1,000원 결제 1회 완료               | 터널 (§2.5), 포트원 콘솔에서 300원 부분 취소 → 나머지 700원 취소 (안내에 따라)   |
 | `PortOneWebhookReplayTest`       | 없음                                | 취소 테스트 관측(이미 취소된 결제 ID, 재사용 가능), `PORTONE_WEBHOOK_SECRET`      |
-| `PortOneBillingKeyTest`          | KCP 창에서 테스트 카드 1회 등록     | ngrok (§2.5), `PORTONE_E2E_CHANNEL_KEY`(빌링키 KCP 테스트 채널), 100원 1회 청구   |
+| `PortOneBillingKeyTest`          | KCP 창에서 테스트 카드 1회 등록     | 터널 (§2.5), `PORTONE_E2E_CHANNEL_KEY`(빌링키 KCP 테스트 채널), 100원 1회 청구   |
 
 - `PortOneWebhookTest`·`PortOneWebhookEventsTest`·`PortOneCancellationSyncTest`·`PortOneBillingKeyTest`는 `PORTONE_WEBHOOK_PUBLIC_URL`이 없으면 **스킵**됩니다.
 - 각 테스트는 **단독으로 실행**할 수 있습니다. 소모하는 결제는 테스트가 직접 만들고,
@@ -198,20 +198,46 @@ composer live -- --filter PortOneCheckoutFlowTest    # 하나만
 테스트가 화면 상태와 DB·포트원 조회 결과를 검증하고 다음으로 넘어갑니다. 실패하면
 스크린샷과 콘솔 로그가 `tests/E2E/debug/`에 남습니다(gitignore됨).
 
-### 2.5 웹훅 live 테스트 (ngrok)
+### 2.5 웹훅 live 테스트 (cloudflared 터널)
 
-웹훅은 포트원이 **공개 URL로 콜백**해야 하므로, Dusk가 서빙하는 포트로 터널을 엽니다.
+웹훅은 포트원이 **공개 URL로 콜백**해야 하므로, Dusk가 서빙하는 포트(기본 8001)로
+고정 호스트명 cloudflared 터널을 씁니다. 주소가 바뀌지 않아 포트원 콘솔 등록은 한 번이면 됩니다.
 
-```bash
-ngrok http 8001
-```
-
-발급된 https URL에 웹훅 경로(`PORTONE_WEBHOOK_PATH`, 기본 `portone/webhook`)를 붙여
-포트원 콘솔의 웹훅 URL로 등록하고, 같은 값을 넘겨 실행합니다.
+최초 1회 (`cloudflared tunnel login`이 된 상태에서):
 
 ```bash
-PORTONE_WEBHOOK_PUBLIC_URL=https://<ngrok-host>/portone/webhook composer live -- --filter PortOneWebhookTest
+cloudflared tunnel create laravel-portone
 ```
+
+```bash
+cloudflared tunnel route dns laravel-portone laravel-portone.palgle.com
+```
+
+`~/.cloudflared/laravel-portone.yml`:
+
+```yaml
+tunnel: <tunnel-id>
+credentials-file: ~/.cloudflared/<tunnel-id>.json
+ingress:
+  - hostname: laravel-portone.palgle.com
+    service: http://127.0.0.1:8001
+  - service: http_status:404
+```
+
+포트원 콘솔의 웹훅 URL(웹훅 버전 2024-04-25)에 `https://laravel-portone.palgle.com/<PORTONE_WEBHOOK_PATH>`를 등록하고,
+`.env`에 같은 값을 `PORTONE_WEBHOOK_PUBLIC_URL`로 둡니다(경로 기본값 `portone/webhook`).
+
+live 테스트 전에 다른 터미널에서 터널을 띄웁니다(`cloudflared tunnel --config ~/.cloudflared/laravel-portone.yml run`).
+
+```bash
+composer tunnel
+```
+
+```bash
+composer live -- --filter PortOneWebhookTest
+```
+
+`composer serve`(Workbench 샘플 앱)로 확인할 때는 같은 포트로 띄우거나 설정의 `service` 포트를 맞춥니다.
 
 브라우저는 결제를 일으키는 데만 쓰이고, 웹훅 수신은 워크벤치의 `portone.webhook`
 라우트에서 확인합니다.
@@ -221,7 +247,7 @@ PORTONE_WEBHOOK_PUBLIC_URL=https://<ngrok-host>/portone/webhook composer live --
 ## 3. 독립 관측 probe (T-002 / T-003)
 
 패키지 코드와 무관하게 **외부 경계 동작 자체를 관측**하는 독립 스크립트입니다.
-결과는 `tools/probes/`의 probe 관측 JSON 두 개에 기록되고, 일부 live 테스트가 이를
+결과는 `probes/`의 probe 관측 JSON 두 개에 기록되고, 일부 live 테스트가 이를
 입력으로 읽습니다.
 
 ### 3.0 왜 probe가 필요한가
@@ -239,12 +265,12 @@ PORTONE_WEBHOOK_PUBLIC_URL=https://<ngrok-host>/portone/webhook composer live --
 - **버려진 결제 probe (T-021)**: 브라우저 SDK probe 페이지의 "Abandoned payments" 버튼 두 개로,
   결제창을 열어 둔 동안(READY)과 닫은 뒤(FAILED), 같은 paymentId로 다시 결제했을 때(PAID)의
   상태를 패키지 없이 조회 API로 직접 기록합니다. 조회 결과는
-  `tools/probes/portone-abandoned-payment-log.jsonl`(gitignore)에 쌓이고, 정리한 결과가
+  `probes/portone-abandoned-payment-log.jsonl`(gitignore)에 쌓이고, 정리한 결과가
   `portone-abandoned-payment-observation.json`입니다.
 
 ### 3.0.1 왜 워크벤치(live 테스트) 안에 넣지 않는가
 
-probe는 `tests/`나 워크벤치 안이 아니라 `tools/probes/`에 둡니다. 임의 선택이 아니라
+probe는 `tests/`나 워크벤치 안이 아니라 `probes/`에 둡니다. 임의 선택이 아니라
 `.replworks/TECH_STACK.md` §4에 명시된 규칙입니다. probe의 목적이 패키지 자체 코드와
 독립적으로 외부 동작을 관측하는 것이므로 `tests/` 밖에 있어야 합니다.
 
@@ -270,14 +296,14 @@ probe는 `tests/`나 워크벤치 안이 아니라 `tools/probes/`에 둡니다.
 **브라우저 SDK probe (T-002)** — PG 창이 열리는지·완료/미완료 결과 코드를 관측:
 
 ```bash
-php -S 127.0.0.1:8765 tools/probes/portone-browser-sdk-probe.php
+php -S 127.0.0.1:8765 probes/portone-browser-sdk-probe.php
 # 브라우저에서 열고: 한 번은 결제 완료, 한 번은 창만 닫기
 ```
 
 **결제 조회 probe (T-003)** — 위 관측의 paymentId로 상태·금액을 조회:
 
 ```bash
-php tools/probes/portone-payment-lookup-probe.php
+php probes/portone-payment-lookup-probe.php
 ```
 
 > 관측 파일은 의도된 출력입니다(커밋 대상). 다만 **시크릿 값이 들어가지 않도록** 주의하세요.
@@ -305,6 +331,6 @@ php tools/probes/portone-payment-lookup-probe.php
 | Chrome 창이 안 뜸                   | `CI` 환경변수가 설정됨(Testbench Dusk가 헤드리스로 전환)            |
 | SDK import 실패                     | `npm ci` 미실행                                                     |
 | 웹훅 테스트가 스킵됨                | `PORTONE_WEBHOOK_PUBLIC_URL` 미설정                                 |
-| 웹훅 미도착                         | ngrok 미실행, 포트 불일치, 또는 콘솔 웹훅 URL 불일치                |
+| 웹훅 미도착                         | 터널 미실행, 포트 불일치, 또는 콘솔 웹훅 URL 불일치                 |
 | 타임아웃(900초)                     | 브라우저에서 결제를 끝내지 않음                                     |
 | 워크벤치 라우트/프로바이더가 이상함 | `composer build`로 워크벤치 재빌드                                  |

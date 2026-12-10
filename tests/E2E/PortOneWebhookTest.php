@@ -10,7 +10,7 @@ use RuntimeException;
 use Workbench\Database\Factories\UserFactory;
 
 /**
- * PortOne delivers webhooks to the Dusk-served Workbench app through ngrok;
+ * PortOne delivers webhooks to the Dusk-served Workbench app through the cloudflared tunnel;
  * the browser only triggers the payment.
  */
 class PortOneWebhookTest extends TestCase
@@ -35,7 +35,7 @@ class PortOneWebhookTest extends TestCase
 
         if ($publicUrl === '') {
             $this->markTestSkipped(
-                'Set PORTONE_WEBHOOK_PUBLIC_URL to the ngrok URL of the webhook route ('
+                'Set PORTONE_WEBHOOK_PUBLIC_URL to the cloudflared tunnel URL of the webhook route ('
                 .static::applicationBaseUrl().route('portone.webhook', absolute: false).').',
             );
         }

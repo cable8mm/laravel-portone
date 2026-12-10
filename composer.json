@@ -7,7 +7,7 @@
     "php": "^8.2",
     "illuminate/database": "^12.0 || ^13.0",
     "illuminate/support": "^12.0 || ^13.0",
-    "cable8mm/portone-php": "^0.8.0",
+    "cable8mm/portone-php": "^0.10.0",
     "illuminate/console": "^12.0 || ^13.0",
     "illuminate/queue": "^12.0 || ^13.0",
     "illuminate/http": "^12.0 || ^13.0"
@@ -58,6 +58,10 @@
       "Composer\\Config::disableProcessTimeout",
       "@build",
       "@php vendor/bin/testbench serve --ansi"
+    ],
+    "tunnel": [
+      "Composer\\Config::disableProcessTimeout",
+      "cloudflared tunnel --config ~/.cloudflared/laravel-portone.yml run"
     ],
     "apidoc": "rm -rf build; rm -rf cache; doctum.phar update doctum.php --output-format=github --no-ansi --no-progress -v;",
     "opendoc": "open build/index.html",

@@ -28,8 +28,8 @@ use PHPUnit\Framework\MockObject\MockObject;
 /**
  * Expiry and pruning of abandoned PENDING payments (T-022).
  *
- * Gateway results are traced to tools/probes/portone-payment-lookup-observation.json (T-003)
- * and tools/probes/portone-abandoned-payment-observation.json (T-021): PAID 100,
+ * Gateway results are traced to probes/portone-payment-lookup-observation.json (T-003)
+ * and probes/portone-abandoned-payment-observation.json (T-021): PAID 100,
  * READY 100, FAILED 100, and PAYMENT_NOT_FOUND (UnknownException, HTTP 404). Cancellation results are
  * traced to tests/E2E/portone-payment-refund-observation.json (T-010): CANCELLED and
  * PAYMENT_ALREADY_CANCELLED (UnknownException, HTTP 409).

@@ -256,7 +256,7 @@ class WorkbenchSampleShopTest extends TestCase
     public function test_pending_payment_is_confirmed_with_portone(): void
     {
         $user = UserFactory::new()->create();
-        // Values traced to tools/probes/portone-payment-lookup-observation.json (paidPayment).
+        // Values traced to probes/portone-payment-lookup-observation.json (paidPayment).
         $payment = $user->preparePayment(100, '딸기 마카롱');
         $gateway = $this->createMock(PaymentGateway::class);
         $gateway->expects($this->once())->method('lookup')->with($payment->payment_id)->willReturn(new GatewayPayment('PAID', 100));
@@ -272,7 +272,7 @@ class WorkbenchSampleShopTest extends TestCase
     public function test_unpaid_payment_confirmation_returns_with_an_error(): void
     {
         $user = UserFactory::new()->create();
-        // Values traced to tools/probes/portone-payment-lookup-observation.json (unpaidPayment).
+        // Values traced to probes/portone-payment-lookup-observation.json (unpaidPayment).
         $payment = $user->preparePayment(100, '딸기 마카롱');
         $gateway = $this->createMock(PaymentGateway::class);
         $gateway->expects($this->once())->method('lookup')->with($payment->payment_id)->willReturn(new GatewayPayment('FAILED', 100));

@@ -42,7 +42,7 @@ use Throwable;
 /**
  * T-046: billing keys and billing-key charges (SCR-012, FR-118 to FR-130, ERR-023 to ERR-025, ERR-028, AC-100 to AC-105).
  *
- * Every PortOne value below is traced to the T-045 observation (tools/probes/portone-billing-key-observation.json):
+ * Every PortOne value below is traced to the T-045 observation (probes/portone-billing-key-observation.json):
  * - getBillingKeyInfo after issuance: status ISSUED with customer.id and issueId equal to the issuance values;
  *   after deletion: status DELETED with the same customer.id and issueId (steps.billingKeyInfo, steps.deletion).
  * - payWithBillingKey: success, then getPayment PAID with amount.total 100 and a receiptUrl on testpartner.kcp.co.kr
@@ -427,7 +427,7 @@ class BillingKeyTest extends TestCase
 
     public function test_the_recorded_billing_key_info_maps_to_status_customer_and_issue_id(): void
     {
-        $observation = json_decode((string) file_get_contents(dirname(__DIR__, 2).'/tools/probes/portone-billing-key-observation.json'), true);
+        $observation = json_decode((string) file_get_contents(dirname(__DIR__, 2).'/probes/portone-billing-key-observation.json'), true);
         $issued = $observation['steps']['billingKeyInfo']['data'];
         $deleted = $observation['steps']['deletion']['billingKeyInfoAfterDeletion']['data'];
 

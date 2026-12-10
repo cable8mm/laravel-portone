@@ -6,7 +6,7 @@
     <h1 class="text-3xl font-black text-slate-800">📮 웹훅 로그</h1>
     <p class="mt-1 text-slate-500">
         포트원이 <code class="rounded bg-white px-1.5 py-0.5 font-mono text-sm">POST {{ $webhookPath }}</code>로 보낸 웹훅 중 서명 검증을 통과한 것만 쌓여요.
-        로컬에서는 ngrok 같은 공개 URL이 필요합니다.
+        로컬에서는 cloudflared 터널 같은 공개 URL이 필요합니다.
     </p>
 
     @if ($logs->isEmpty())

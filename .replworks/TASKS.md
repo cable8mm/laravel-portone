@@ -502,7 +502,7 @@
 
 - [ ] T-043 Observe easy payments limited to card funding
   - Satisfies: PRODUCT_SPEC.md External Systems "Easy payment methods"
-  - Blocked by: a test channel with the easy-payment providers to offer (human step); moved to v0.9.0 (T-056)
+  - Blocked by: a test channel with the easy-payment providers to offer (human step); moved to v0.9.0 (T-056), then to v0.10.0 (T-056)
   - External boundary: yes
   - Acceptance criteria:
     - For each offered provider, a live requestPayment with payMethod EASY_PAY, the provider, and availablePayMethods [CARD] is run; the funding options shown and the lookup response (method fields) are recorded.
@@ -511,7 +511,7 @@
 
 - [ ] T-044 Payment methods in the checkout
   - Satisfies: PRODUCT_SPEC.md EL-053, EL-054, SCR-006, FR-047 to FR-050, FR-115, FR-116, FR-117, FR-156 (EASY_PAY on the billing-key pages), ERR-021, AC-046, AC-047, AC-099; ARCHITECTURE.md CMP-11, CMP-13, RD-23
-  - Depends on: T-043, T-049 (moved to v0.9.0, T-056)
+  - Depends on: T-043, T-049 (moved to v0.9.0, then to v0.10.0, T-056)
   - External boundary: yes (browser payment window)
   - Acceptance criteria:
     - The Blade checkout and the Inertia React checkout page each show one button per EL-053 entry; prepare sets payMethod and easyPay by FR-116 and rejects other values with 422.
@@ -542,7 +542,7 @@
     - The EL-075 refusal of a key charged by an ACTIVE or PAST_DUE subscription (FR-123 second sentence, that part of ERR-024 and AC-102) is covered by T-047, which adds the Subscription record.
     - Unit tests and static checks pass.
 
-- [x] T-047 Subscriptions
+- [x] T-047 Subscriptions (superseded by T-060 to T-064)
   - Satisfies: PRODUCT_SPEC.md Outputs (Payment record fields subscription and for_subscription), SCR-013 (EL-078 to EL-086), EL-058, FR-065, FR-123, FR-131 to FR-144, FR-164 to FR-167, ERR-024, ERR-026 to ERR-028, FLOW-007, AC-066, AC-102, AC-106 to AC-110, AC-114, AC-115; ARCHITECTURE.md SF-12, SF-15, CMP-24 to CMP-27, AR-01, AR-06, AR-14, RD-45, RD-49 to RD-53
   - Depends on: T-046
   - Blocked by: none (KCP billing-key issuance verified again on 2026-11-18 by PortOneBillingKeyTest)
@@ -643,11 +643,121 @@
     - CHANGELOG.md is not edited by hand.
     - Tag v0.7.4 is released after CI passes; it adds no breaking change to v0.7.3.
 
-- [ ] T-056 README and release v0.9.0
+- [ ] T-056 README and release v0.10.0
   - Satisfies: PRODUCT_SPEC.md Purpose (easy-payment methods), External Systems "Easy payment methods"; TECH_STACK.md section 6
-  - Depends on: T-043, T-044, T-051
+  - Depends on: T-043, T-044, T-051, T-066
   - External boundary: no
   - Acceptance criteria:
     - README documents the payment methods of EL-053 and EL-054, including easy payments limited to card funding, for both stub variants and the billing-key pages.
+    - CHANGELOG.md is not edited by hand.
+    - Tag v0.10.0 is released after CI passes.
+
+- [ ] T-057 Observe subscription billing, retry, and end
+  - Satisfies: PRODUCT_SPEC.md External Systems "PortOne V2 subscriptions" U1, U2, U3, U4, U5, U7, U12
+  - Depends on: cable8mm/portone-php v0.10.0
+  - Blocked by: none (cloudflared tunnel webhook URL registered for webhook version 2024-04-25 on 2026-12-10)
+  - External boundary: yes (verification task)
+  - Acceptance criteria:
+    - A probe in probes/<date>-subscription-billing/ issues a billing key on the KCP test channel from the PORTONE_E2E_CARD_* test card, creates a subscription customer, a RECURRING product, and a subscription through cable8mm/portone-php against the live PortOne test environment, and receives every webhook through the cloudflared tunnel.
+    - Recorded observations: the webhooks of a paid first invoice, and whether a Transaction webhook is also sent and getPayment reports invoice.payment.paymentId (U1).
+    - Recorded observations: the subscription status, nextBillingAt, invoice status, and webhooks after a failed invoice payment, after retrySubscriptionInvoice succeeds, and after it fails (U2, U3, U7).
+    - Recorded observations: the webhooks, endReason, and invoices when endDate is reached (U4), and the result of createSubscription when the first invoice fails (U5).
+    - Recorded observations: the body and trigger of Invoice.Canceled, Invoice.Regenerated, and Invoice.PaymentRefunded, or the fact that one could not be triggered (U12).
+    - The report is in .replworks/observations/<date>-subscription-billing.md and indexed in .replworks/observations/README.md; it contains no secret or billing key value.
+    - The [UNVERIFIED] marks of U1 to U5, U7, and U12 are cleared only after human confirmation.
+
+- [ ] T-058 Observe subscription changes, quantities, and discounts
+  - Satisfies: PRODUCT_SPEC.md External Systems "PortOne V2 subscriptions" U6, U8, U9, U11
+  - Depends on: T-057
+  - External boundary: yes (verification task)
+  - Acceptance criteria:
+    - A probe in probes/<date>-subscription-changes/ runs against the live PortOne test environment.
+    - Recorded observations: createSubscriptionCustomer with an existing id and another billing key, and the state of the previous billing key (U6).
+    - Recorded observations: invoice.totalAmount and the paid amount of getPayment for a quantity above 1, several products, a PERCENT discount, and an AMOUNT discount, and how ONCE and CYCLES are used up across invoices (U8).
+    - Recorded observations: the errors of addSubscriptionDiscount for an archived discount, a discount past redeemBy, a second SUBSCRIPTION application, and overlapping PRODUCTS applications, and of updateSubscription for items of different intervals (U9).
+    - Recorded observations: the webhooks and the next invoice after updateSubscription moves nextBillingDate (U11).
+    - Report and index as T-057; the [UNVERIFIED] marks of U6, U8, U9, and U11 are cleared only after human confirmation.
+
+- [ ] T-059 Observe subscription pre-registration
+  - Satisfies: PRODUCT_SPEC.md External Systems "PortOne V2 subscriptions" U10
+  - Depends on: T-057
+  - Blocked by: a human operating the browser subscription registration window
+  - External boundary: yes (verification task, browser)
+  - Acceptance criteria:
+    - A probe in probes/<date>-subscription-pre-registration/ calls preRegisterSubscription and then the browser subscription registration SDK in a real browser.
+    - Recorded observations: the SDK call parameters, the redirect or returned result, and the webhooks from preRegisterSubscription to the first paid invoice (U10).
+    - Report and index as T-057; the [UNVERIFIED] mark of U10 is cleared only after human confirmation.
+
+- [ ] T-060 Subscription storage and sync
+  - Satisfies: PRODUCT_SPEC.md Outputs (Customer record subscription_billing_key, Subscription item record), SCR-013 (EL-078, EL-080, EL-086, EL-097, EL-102), FR-065, FR-144, FR-172 to FR-174, FR-192, FR-194, ERR-028, ERR-031, AC-066, AC-134; TECH_STACK.md section 1 and section 3; ARCHITECTURE.md SF-17, CMP-24, CMP-25, CMP-30, CMP-32, AR-10, INV-24, RD-50, RD-54, RD-56, RD-58
+  - Depends on: T-057
+  - External boundary: yes
+  - Acceptance criteria:
+    - A new migration drops and recreates the Subscription record table with the fields of EL-078, adds the Subscription item record table and subscription_billing_key of Customer records; existing subscription rows are not migrated (no Application uses them), and the published migrations of T-047 stay unchanged.
+    - The self-billed classes (ChargeSubscriptionsCommand, ChargeSubscription, the period arithmetic of SubscriptionLifecycle) and their tests are removed.
+    - FR-172 maps every PortOne field and status of a recorded subscription; FR-174 dispatches each event once; EL-097 continues after a failed record and exits with a failure code.
+    - Mocks of PortOne subscription responses are traced to the T-057 observation or the PortOne OpenAPI document.
+    - A live sync of the T-057 subscription through the Package matches PortOne, and a paid invoice with no Payment record gets one (RD-56).
+    - EL-049 keeps satisfying FR-089 to FR-091.
+    - Unit tests and static checks pass.
+
+- [ ] T-061 Subscription start
+  - Satisfies: PRODUCT_SPEC.md SCR-013 (EL-079, EL-113, EL-114), FR-168 to FR-171, ERR-024, ERR-029, ERR-031, AC-116 to AC-118, AC-137; ARCHITECTURE.md SF-19
+  - Depends on: T-060
+  - External boundary: yes
+  - Acceptance criteria:
+    - EL-079 validates, registers the billing key on the PortOne subscription customer, creates the subscription, and returns an ACTIVE record with its items.
+    - A failure after createSubscription leaves the record and the PortOne subscription; a later sync completes it (FR-171).
+    - A live EL-079 with two products starts a subscription whose first invoice is paid; the Subscription record, the Subscription item records, and the Payment record match PortOne.
+    - Unit tests and static checks pass.
+
+- [ ] T-062 Subscription webhooks and retry
+  - Satisfies: PRODUCT_SPEC.md SCR-003 (subscription webhooks), SCR-011 (subscription source), EL-058, EL-084, EL-085, FR-039, FR-098, FR-099, FR-123, FR-164, FR-175 to FR-180, ERR-024, ERR-028, FLOW-007 steps 4 and 5, AC-034, AC-102, AC-119 to AC-123, AC-125, AC-136; ARCHITECTURE.md SF-4, SF-18, SF-21, CMP-07, CMP-10, CMP-26, CMP-27, INV-14, RD-52, RD-55
+  - Depends on: T-061
+  - External boundary: yes
+  - Acceptance criteria:
+    - Customer.PaymentMethodRevoked, Subscription, and Invoice webhooks change records only by FR-175 to FR-178; a repeated webhook-id changes nothing.
+    - Invoice.Paid creates and completes one Payment record with for_subscription true; three failures and retries follow EL-058, and the next failure cancels at PortOne and expires the record.
+    - EL-075 refuses the subscription_billing_key of a Billable model with an INCOMPLETE, ACTIVE, PAST_DUE, or PAUSED subscription.
+    - Live: a paid invoice and a failed invoice of a Package subscription arrive through the cloudflared tunnel and produce the recorded records and events; EL-085 retries the failed invoice once.
+    - Unit tests and static checks pass.
+
+- [ ] T-063 Subscription changes and coupons
+  - Satisfies: PRODUCT_SPEC.md SCR-013 (EL-081 to EL-083, EL-094 to EL-096, EL-098 to EL-100, EL-105 to EL-110, EL-115), FR-181 to FR-189, FR-195, ERR-027, ERR-029, ERR-030, FLOW-007 steps 6 to 8, AC-124, AC-126 to AC-131, AC-133; ARCHITECTURE.md SF-20
+  - Depends on: T-058, T-062
+  - External boundary: yes
+  - Acceptance criteria:
+    - Each element sends exactly the one PortOne request of its FR and then syncs; a record in a status its FR does not accept throws ERR-027 without a request.
+    - Coupons are checked before any request (ERR-030); applied and removed discounts appear in discounts.
+    - Live: quantity change, product swap, a PERCENT coupon, pause and unpause, cancel at period end and resume, billing date change, and cancelNow each match PortOne after the call.
+    - Unit tests and static checks pass.
+
+- [ ] T-064 Subscription pre-registration
+  - Satisfies: PRODUCT_SPEC.md SCR-013 (EL-103, EL-104), FR-190, FR-191, FLOW-009, AC-132; ARCHITECTURE.md SF-19
+  - Depends on: T-059, T-061
+  - External boundary: yes (browser)
+  - Acceptance criteria:
+    - EL-103 creates an INCOMPLETE record; EL-104 returns the values recorded by T-059 without a request.
+    - Live: a pre-registered subscription completed in the browser becomes ACTIVE through webhooks, with SubscriptionStarted and PaymentCompleted.
+    - The [UNVERIFIED] mark of FLOW-009 is cleared only after human confirmation.
+    - Unit tests and static checks pass.
+
+- [ ] T-065 Subscription catalog
+  - Satisfies: PRODUCT_SPEC.md SCR-013 (EL-101, EL-111, EL-112), FR-193, ERR-031, AC-135; ARCHITECTURE.md CMP-31, RD-57
+  - Depends on: T-060
+  - External boundary: yes
+  - Acceptance criteria:
+    - Each helper sends its PortOne request, returns the decoded response, and writes no record.
+    - Live: a product and a discount are created, read, and archived, and an invoice email template is created and read through the Package.
+    - Unit tests and static checks pass.
+
+- [ ] T-066 README and release v0.9.0
+  - Satisfies: PRODUCT_SPEC.md Purpose, Product Goals (PortOne subscriptions); TECH_STACK.md section 6
+  - Depends on: T-060 to T-065
+  - External boundary: no
+  - Acceptance criteria:
+    - README documents PortOne subscriptions, products, discounts and coupons, pre-registration, the retry and sync commands with their schedules, and the webhook version 2024-04-25 requirement.
+    - The README "업그레이드" section states that the self-billed subscriptions are replaced, their table is recreated without data migration, and lists each removed and renamed element.
+    - README states that the easy-payment methods are planned for v0.10.0 wherever it named v0.9.0 for them.
     - CHANGELOG.md is not edited by hand.
     - Tag v0.9.0 is released after CI passes.
