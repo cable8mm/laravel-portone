@@ -184,7 +184,7 @@ abstract class TestCase extends DuskTestCase
      */
     protected function probeObservation(string $name): array
     {
-        return $this->readObservation(package_path('tools/probes/'.$name));
+        return $this->readObservation(package_path('probes/'.$name));
     }
 
     /**

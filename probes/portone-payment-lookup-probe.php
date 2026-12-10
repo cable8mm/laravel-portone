@@ -6,9 +6,9 @@ use Cable8mm\PortonePhp\Client\PortOneClient;
 use Cable8mm\PortonePhp\Exception\PortOneException;
 use Dotenv\Dotenv;
 
-require dirname(__DIR__, 2).'/vendor/autoload.php';
+require dirname(__DIR__).'/vendor/autoload.php';
 
-$root = dirname(__DIR__, 2);
+$root = dirname(__DIR__);
 Dotenv::createImmutable($root)->safeLoad();
 
 $apiSecret = $_ENV['PORTONE_API_SECRET'] ?? '';

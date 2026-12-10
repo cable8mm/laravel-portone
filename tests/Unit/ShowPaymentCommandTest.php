@@ -68,7 +68,7 @@ class ShowPaymentCommandTest extends TestCase
     public function test_command_never_prints_the_billing_key_of_a_billing_key_payment(): void
     {
         // T-045: getPayment of a billing-key payment carries the charged key as billingKey
-        // (tools/probes/portone-billing-key-observation.json, steps.chargedPaymentLookup); the value here is a placeholder.
+        // (probes/portone-billing-key-observation.json, steps.chargedPaymentLookup); the value here is a placeholder.
         $this->app->instance(PortOneGateway::class, new class extends PortOneGateway
         {
             public function paymentResponse(string $paymentId): array

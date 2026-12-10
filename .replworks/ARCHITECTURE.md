@@ -11,7 +11,7 @@
 
 - **Billable reference**: the identity of one Billable model, consisting of the model kind and its key. Two Billable models of different kinds may share a key; the reference distinguishes them.
 - **Scope**: every operation reachable from a Billable model is bound to that model's Billable reference. A Payment record outside that scope does not exist for the operation.
-- **Customer record**: one per Billable reference. Holds the Customer ID.
+- **Customer record**: one per Billable reference. Holds the Customer ID, which is also the id of the PortOne subscription customer, and the reference to the Billing key record registered on that customer (subscription_billing_key).
 - **Payment record**: owned by exactly one Billable reference. Lifecycle: `PENDING -> PAID -> PARTIALLY_CANCELLED -> CANCELLED`, with `PENDING -> EXPIRED` for an abandoned payment. Allowed transitions only:
   - PENDING -> PAID
   - PENDING -> EXPIRED
@@ -31,7 +31,9 @@
 - **Payment event**: the one event of SCR-011 that a committed change of a Payment record produces. Computed together with the Precomputed outcome, held until the write commits, dispatched once by CMP-22 (RD-42).
 - **Webhook record**: one per webhook-id. The receiver writes it before any effect and marks it processed or failed afterwards; a processed record turns every later delivery of the same webhook-id into a no-op (RD-43).
 - **Billing key record**: owned by exactly one Billable reference. Lifecycle: PENDING -> ISSUED -> DELETED, PENDING -> FAILED, FAILED -> ISSUED, ISSUED -> DELETED. The billing key value is stored encrypted and leaves CMP-23 only toward CMP-08.
-- **Subscription record**: owned by exactly one Billable reference and charging one of its ISSUED Billing key records. Lifecycle: ACTIVE <-> PAST_DUE, ACTIVE -> ENDED, PAST_DUE -> ENDED, PAST_DUE -> EXPIRED, and ACTIVE -> EXPIRED when EL-058 has no entries (FR-139). Each period is paid by one Payment record linked to it.
+- **Subscription record**: owned by exactly one Billable reference; mirrors one PortOne subscription identified by portone_subscription_id. PortOne owns its state; the Package overwrites the mirrored fields only by the subscription sync (SF-17, FR-172) and owns only failed_invoice_id, failed_attempts, and next_retry_at (FR-176, FR-177). Status follows FR-173: INCOMPLETE, ACTIVE, PAST_DUE, PAUSED, ENDED, and EXPIRED (set only by the Package after the last retry, FR-177). ENDED and EXPIRED are terminal.
+- **Subscription item record**: one per PortOne subscription item; replaced as a whole by the subscription sync.
+- **Subscription sync**: SF-17. Reading one subscription and its invoices from PortOne and recording them. The only reconciliation of subscriptions with PortOne.
 - **Single-payment Billable model**: a Billable model whose EL-069 returns true. Its Payment records are completed under exclusive access of the Billable reference, so that at most one becomes PAID (RD-44). Payment records whose for_subscription is true are exempt (FR-164, RD-52).
 - **Exclusive access**: a period during which no other operation of the Package can read a given Payment record for a decision or write it. Provided by the Payment Ledger, requested by Payment Operations.
 - **Precomputed outcome**: the complete set of absolute field values (status, cancelled_amount, paid_at, paid_amount) computed before any PortOne request that changes remote state. Written to the record as absolute values, never as increments.
@@ -42,12 +44,12 @@
 - **External parties** (not components of the Package):
   - Application: owns authentication, the Billable models, the host error handling, and, after publishing, the checkout stub files.
   - Payer: acts only through the browser.
-  - PortOne API: payment lookup and cancellation.
+  - PortOne API: payment lookup and cancellation; billing keys; subscription customers, subscriptions, invoices, products, discounts, and invoice email templates.
   - PortOne browser SDK: opens the PG payment window.
   - Event listeners: Application code that reacts to WebhookReceived, WebhookFailed, the payment events, the billing-key events, and the subscription events.
-  - Scheduler and queue worker: Application infrastructure that runs EL-031, EL-084, model:prune, EL-032, and EL-085.
+  - Scheduler and queue worker: Application infrastructure that runs EL-031, EL-084, EL-097, model:prune, EL-032, and EL-085.
   - Inertia and React: the Application's frontend for the files of SCR-014.
-- **Core versus stubs**: Core = CMP-01 through CMP-10, CMP-15, CMP-16, CMP-21 through CMP-27. Stubs = CMP-11 through CMP-14, CMP-17, CMP-28, CMP-29. Testing support = CMP-18 through CMP-20. The Core never depends on the Stubs or on Testing support. The Stubs reach the Core only through the Billable Facade and Configuration.
+- **Core versus stubs**: Core = CMP-01 through CMP-10, CMP-15, CMP-16, CMP-21 through CMP-27, CMP-30 through CMP-32. Stubs = CMP-11 through CMP-14, CMP-17, CMP-28, CMP-29. Testing support = CMP-18 through CMP-20. The Core never depends on the Stubs or on Testing support. The Stubs reach the Core only through the Billable Facade and Configuration.
 
 ## System Flow
 
@@ -90,10 +92,10 @@
 4. Verification failure or undecodable body -> HTTP 400, nothing else happens.
 5. Verification success -> Webhook Receiver asks CMP-21 to open the Webhook record for the webhook-id under exclusive access of that webhook-id (FR-095, FR-096).
 6. Processed record -> HTTP 200, nothing else (FR-097).
-7. Otherwise, by type: Transaction.Paid -> CMP-07 completes by Payment ID with source webhook (FR-101); Transaction.Cancelled or Transaction.PartialCancelled -> CMP-07 runs SF-10 with source webhook (FR-081); BillingKey.Issued or BillingKey.Deleted -> CMP-23 through CMP-07 (FR-125); any other type -> nothing. A missing record skips the effect.
+7. Otherwise, by type: Transaction.Paid -> CMP-07 completes by Payment ID with source webhook (FR-101); Transaction.Cancelled or Transaction.PartialCancelled -> CMP-07 runs SF-10 with source webhook (FR-081); BillingKey.Issued or BillingKey.Deleted -> CMP-23 through CMP-07 (FR-125); Customer.PaymentMethodRevoked, Subscription, or Invoice types -> CMP-25 (FR-175 to FR-178); any other type -> nothing. A missing record skips the effect.
 8. Success -> CMP-21 marks the record processed in the same unit of work as the effect; after commit CMP-22 dispatches the held events, then the receiver dispatches WebhookReceived and responds HTTP 200 (FR-099).
 9. ConfigurationException or a PortOne exception -> the effect is rolled back, CMP-21 marks the record failed in its own write, WebhookFailed is dispatched, the request fails; PortOne redelivers and step 7 runs again (FR-100).
-10. Apart from step 7, no Customer, Payment, Billing key, or Subscription record is read or written.
+10. Apart from step 7, no Customer, Payment, Billing key, Subscription, or Subscription item record is read or written.
 ### SF-5 Checkout with stubs (FLOW-005)
 
 1. Payer visits the checkout route; the Application authenticates; Checkout Controller `show` renders Checkout View.
@@ -164,7 +166,7 @@ Runs inside the exclusive access of SF-2 or SF-7, after the lookup reported paid
 
 1. EL-071 -> CMP-07 creates a PENDING Billing key record through CMP-23 (no PortOne request).
 2. The browser issues the key and returns; EL-073 -> CMP-07 asks CMP-08 for the billing key information, CMP-06 decides ISSUED or FAILED, CMP-23 stores the encrypted key, CMP-22 dispatches BillingKeyIssued after commit.
-3. EL-075 -> CMP-07 checks that no ACTIVE or PAST_DUE subscription charges the key, CMP-08 deletes it at PortOne, CMP-23 sets DELETED.
+3. EL-075 -> CMP-07 asks CMP-32 whether the record is the subscription_billing_key of a Customer record whose Billable reference has an INCOMPLETE, ACTIVE, PAST_DUE, or PAUSED Subscription record (FR-123), CMP-08 deletes it at PortOne, CMP-23 sets DELETED.
 
 ### SF-14 Billing-key charge (EL-076)
 
@@ -172,16 +174,45 @@ Runs inside the exclusive access of SF-2 or SF-7, after the lookup reported paid
 2. CMP-08 sends payWithBillingKey with the Payment ID, order name, amount, and currency; a failure leaves the record PENDING and passes through.
 3. On success CMP-07 completes the record as SF-2 with source charge.
 
-### SF-15 Subscription renewal (FLOW-007 steps 3-6)
+### SF-15 Subscription renewal
 
-1. EL-079 -> SF-14 for the first period; only a PAID record creates the ACTIVE Subscription record in the same unit of work (FR-131).
-2. EL-084 -> CMP-26 selects due ACTIVE and PAST_DUE records and queues one EL-085 each, contacting nobody.
-3. EL-085 -> CMP-25 takes exclusive access of the Subscription record, re-reads it, ends it when cancel_at_period_end is set, otherwise renews with a Payment record of the period that is already paid (PAID, PARTIALLY_CANCELLED, CANCELLED, or AMOUNT_MISMATCH) without a charge, else completes a PENDING Payment record of the period, and charges by SF-14 only when neither is paid (FR-137, RD-53).
-4. CMP-24 decides renewal, retry with the next EL-058 wait, or expiry; CMP-25 writes it; CMP-22 dispatches the subscription event after commit.
+- Removed. Superseded by SF-17 to SF-21; PortOne bills each period (RD-54).
 
 ### SF-16 Inertia React checkout (FLOW-008)
 
 1. As SF-5, with CMP-28 rendering Inertia pages instead of Blade views; the browser pages post to the same JSON prepare actions and run the same SDK calls.
+
+### SF-17 Subscription sync (FR-172, FR-173)
+
+1. Under the per-record lock of the Subscription record, CMP-25 asks CMP-08 for the subscription and its invoices.
+2. CMP-24 maps the PortOne status (FR-173) and names the events of the difference between the stored and the new values (FR-174).
+3. CMP-32 overwrites the mirrored fields and replaces the Subscription item records; for each PAID invoice whose payment has no PAID Payment record, CMP-25 runs SF-18 step 2 (RD-56).
+4. CMP-22 dispatches the subscription events after commit.
+
+### SF-18 Invoice webhooks (FR-176 to FR-178)
+
+1. CMP-10 hands the Invoice webhook to CMP-25; CMP-25 finds the Subscription record by portone_subscription_id (RD-55) and asks CMP-08 for the invoice.
+2. Invoice.Paid with a payment -> CMP-07 creates the Payment record of invoice.payment.paymentId with amount invoice.totalAmount, the Subscription reference, and for_subscription true when none exists, and completes it as SF-2 with source webhook; CMP-25 clears the retry fields and runs SF-17.
+3. Invoice.PaymentFailed -> CMP-24 decides PAST_DUE with the next EL-058 wait, or expiry; on expiry CMP-08 sends cancelSubscription first; CMP-32 stores the outcome.
+4. Invoice.Canceled or Invoice.Regenerated -> SF-17; Invoice.PaymentRefunded -> CMP-07 runs SF-10 for the Payment ID.
+
+### SF-19 Subscription start (EL-079, EL-103; FR-168 to FR-171, FR-190)
+
+1. CMP-24 validates the name and items (ERR-029); CMP-25 checks each Coupon through CMP-08 and CMP-24 (FR-187, ERR-030).
+2. CMP-04 ensures the Customer record; for EL-079, CMP-23 hands the billing key to CMP-08 for createSubscriptionCustomer and CMP-04 stores subscription_billing_key.
+3. CMP-08 sends createSubscription or preRegisterSubscription; CMP-32 creates the Subscription record; CMP-25 runs SF-17.
+4. A failure after step 3 leaves the PortOne subscription and the record; a later webhook or EL-097 completes the record (FR-171).
+
+### SF-20 Subscription changes (EL-081 to EL-083, EL-094 to EL-096, EL-098, EL-099, EL-105 to EL-110; FR-181 to FR-189, FR-195)
+
+1. Under the per-record lock, CMP-24 checks that the status accepts the call (ERR-027) and validates the arguments.
+2. CMP-08 sends the one PortOne request of the call; EL-083 also stores subscription_billing_key through CMP-04.
+3. CMP-25 runs SF-17.
+
+### SF-21 Retry (EL-084, EL-085; FR-179, FR-180)
+
+1. EL-084 -> CMP-26 selects PAST_DUE records whose next_retry_at is due across all Billable references (RD-50) and queues one EL-085 each, contacting nobody.
+2. EL-085 -> CMP-25 takes the per-record lock, re-reads the record, and when it is still due asks CMP-08 to retry failed_invoice_id and sets next_retry_at null. The outcome arrives by SF-18.
 
 ## Components
 
@@ -213,7 +244,8 @@ Runs inside the exclusive access of SF-2 or SF-7, after the lookup reported paid
 - Responsibilities:
   - Provide EL-001 to EL-008 on any Billable model (FR-007).
   - Bind every call to the calling model's Billable reference (Scope).
-  - Delegate: EL-001, EL-002, EL-003 to the Customer Registry; EL-004, EL-005, EL-006 to Payment Operations; EL-007, EL-008 to the Payment Ledger.
+  - Delegate: EL-001, EL-002, EL-003 to the Customer Registry; EL-004, EL-005, EL-006 to Payment Operations; EL-007, EL-008 to the Payment Ledger; EL-079 and EL-103 to Subscription Operations; EL-080 to the Subscription Ledger.
+  - Provide the defaults of EL-113 and EL-114.
 - Inputs: calls from the Developer or from the Checkout Controller, each carrying the calling model's identity.
 - Outputs: the results of the delegated calls, unmodified; exceptions pass through unmodified.
 - Owns: the binding of a call to a Billable reference.
@@ -225,7 +257,8 @@ Runs inside the exclusive access of SF-2 or SF-7, after the lookup reported paid
   - Persist Customer records (FR-012).
   - Generate Customer IDs.
   - Ensure at most one Customer record per Billable reference and a Customer ID that is unique across all Customer records, including when ensure-exists is called concurrently; concurrent callers converge on the same record (FR-010, FR-011).
-  - Answer existence and lookup (FR-008, FR-009).
+  - Answer existence and lookup (FR-008, FR-009), and lookup by Customer ID for Customer.PaymentMethodRevoked (FR-175).
+  - Store subscription_billing_key (FR-169, FR-175, FR-185).
   - Participate in the atomic unit that Payment Operations opens for preparation (RD-04).
 - Inputs: Billable reference.
 - Outputs: Customer ID, existence flag.
@@ -280,6 +313,7 @@ Runs inside the exclusive access of SF-2 or SF-7, after the lookup reported paid
   - Run SF-10 for the Webhook Receiver and for EL-045.
   - Hand every Payment event to CMP-22 with its source (SF-11).
   - Run SF-12, SF-13, and SF-14, and the completion of FR-101 for the Webhook Receiver.
+  - Create and complete the Payment record of a subscription invoice for CMP-25 (SF-18 step 2).
 - Inputs: Billable reference, Payment ID, amount, order name, reason, refund amount.
 - Outputs: the Payment or Billing key record after the operation; named exceptions of ERR-001, ERR-003 to ERR-011, ERR-017, ERR-018, ERR-020, ERR-023 to ERR-025, ERR-028; persistence failure; Payment events and billing-key events handed to CMP-22.
 - Owns: operation sequencing, check order, exclusive access scope, persistence retry, the guarantee that a failed operation changes no record (except RD-11).
@@ -292,6 +326,7 @@ Runs inside the exclusive access of SF-2 or SF-7, after the lookup reported paid
   - Lookup: request the payment by Payment ID; return the Gateway result, including the cancelled amount (FR-021, FR-083).
   - Cancel: send the Payment ID and reason, with the amount only when an amount is given (FR-025 to FR-027).
   - Billing keys: request billing key information, delete a billing key, and charge a billing key with payWithBillingKey (FR-121, FR-123, FR-126). The billing key value reaches CMP-08 only as a call argument.
+  - Subscriptions: createSubscriptionCustomer, createSubscription, preRegisterSubscription, getSubscription, updateSubscription, cancelSubscription, pauseSubscription, resumeSubscription, getSubscriptionDiscount, addSubscriptionDiscount, removeSubscriptionDiscount, getSubscriptionInvoice, getSubscriptionInvoices, retrySubscriptionInvoice, and the product, discount, and invoice email template requests of EL-101, EL-111, and EL-112 (FR-168 to FR-193).
   - Return receiptUrl with every Gateway result (FR-113).
   - Choose the base address (FR-005, FR-006).
   - Check that the api secret is configured before every request; when absent, raise ConfigurationException and send nothing (ERR-001).
@@ -322,13 +357,13 @@ Runs inside the exclusive access of SF-2 or SF-7, after the lookup reported paid
   - Check that the webhook secret is configured; when absent respond HTTP 500, dispatch nothing (ERR-002).
   - Pass the raw body, headers, secret to the Webhook Verifier.
   - On failure respond HTTP 400, dispatch nothing (ERR-012).
-  - On success run SF-4 steps 5 to 9 through CMP-21 and CMP-07 (FR-095 to FR-101, FR-081, FR-082, FR-125).
+  - On success run SF-4 steps 5 to 9 through CMP-21, CMP-07, and CMP-25 (FR-095 to FR-101, FR-081, FR-082, FR-125, FR-175 to FR-178).
   - After a first successful processing dispatch exactly one WebhookReceived event with the Verified webhook and the webhook-id header value (FR-036, EL-021), after the events of CMP-22, then respond HTTP 200 with an empty body (FR-038).
   - Let an exception from a listener propagate; it is not caught (RD-14).
 - Inputs: HTTP POST request; EL-016 from Configuration.
 - Outputs: HTTP response (EL-014); at most one WebhookReceived event per webhook-id, after its first successful processing, and none on a processed repeat; exactly one WebhookFailed event per failed processing (FR-100).
 - Owns: the webhook response codes; event dispatch; the webhook secret's hand-off to the Verifier.
-- Does not own: verification, Webhook records (CMP-21), Customer, Payment, Billing key, and Subscription records and their state rules (it reaches them only through CMP-07).
+- Does not own: verification, Webhook records (CMP-21), Customer, Payment, Billing key, Subscription, and Subscription item records and their state rules (it reaches them only through CMP-07 and CMP-25).
 
 ### CMP-11 Checkout Controller (stub, EL-029)
 
@@ -444,32 +479,32 @@ Runs inside the exclusive access of SF-2 or SF-7, after the lookup reported paid
 
 ### CMP-22 Event Dispatcher
 
-- Responsibilities: hold Payment, billing-key, and subscription events produced inside a unit of work and dispatch each once after the outermost commit; discard them on rollback (FR-103 to FR-106, FR-124, FR-133, FR-140).
+- Responsibilities: hold Payment, billing-key, and subscription events produced inside a unit of work and dispatch each once after the outermost commit; discard them on rollback (FR-103 to FR-106, FR-124, FR-174, FR-194).
 - Inputs: an event and its source. Outputs: dispatched Laravel events.
 - Owns: the after-commit, exactly-once guarantee. Does not own: deciding which event (CMP-06, CMP-24).
 
 ### CMP-23 Billing Key Registry (EL-070, EL-074)
 
-- Responsibilities: store Billing key records, generate Issue IDs unique against Issue IDs and Payment IDs, encrypt and decrypt the billing key, scoped lookup by Issue ID, and report whether an ACTIVE or PAST_DUE subscription charges a record.
+- Responsibilities: store Billing key records, generate Issue IDs unique against Issue IDs and Payment IDs, encrypt and decrypt the billing key, and scoped lookup by Issue ID.
 - Owns: billing-key storage and the only plain-text access to the key, handed only to CMP-08 through CMP-07 (FR-130). Does not own: PortOne contact, state decisions.
 
 ### CMP-24 Subscription Lifecycle
 
-- Responsibilities: pure decisions of SCR-013: interval parsing (ERR-026), period arithmetic, renewal, retry wait from EL-058, expiry, end, cancel, resume (FR-131, FR-136, FR-138, FR-139, FR-141, FR-142, ERR-027).
+- Responsibilities: pure decisions of SCR-013: status mapping (FR-173), the events of a change (FR-174), the retry wait and expiry from EL-058 (FR-177), the statuses each call accepts (FR-195, ERR-027), name and item validation (FR-168, ERR-029), and Coupon validity from a PortOne discount (FR-187, ERR-030).
 - Does not own: the clock (supplied by CMP-25), records, PortOne.
 
-### CMP-25 Subscription Operations (EL-079 to EL-083)
+### CMP-25 Subscription Operations (EL-079, EL-081 to EL-083, EL-094 to EL-096, EL-098, EL-099, EL-103 to EL-110)
 
-- Responsibilities: run SF-15 under exclusive access of the Subscription record; charge through CMP-07 SF-14; write the outcomes of CMP-24; hand subscription events to CMP-22.
-- Owns: subscription sequencing and storage. Does not own: payments (CMP-07), billing keys (CMP-23), PortOne (CMP-08).
+- Responsibilities: run SF-17 to SF-21 under the per-record lock of the Subscription record (FR-194, RD-58); send subscription requests through CMP-08; reach Payment records only through CMP-07; hand subscription events to CMP-22; let PortOne refusals pass unwrapped (ERR-031).
+- Owns: subscription sequencing and the per-record lock. Does not own: storage (CMP-32), decisions (CMP-24), payments (CMP-07), billing keys (CMP-23), PortOne (CMP-08).
 
-### CMP-26 Subscription Charge Command (EL-084)
+### CMP-26 Subscription Retry Command (EL-084)
 
-- Responsibilities: select due ACTIVE and PAST_DUE Subscription records and queue one EL-085 each (FR-134). Decides nothing about a record and contacts nobody.
+- Responsibilities: select due PAST_DUE Subscription records through CMP-32 and queue one EL-085 each (FR-179). Decides nothing about a record and contacts nobody.
 
-### CMP-27 Subscription Charge Job (EL-085)
+### CMP-27 Subscription Retry Job (EL-085)
 
-- Responsibilities: one queued unit that asks CMP-25 to run SF-15 step 3 for one Subscription record; its failures propagate to the queue (ERR-028).
+- Responsibilities: one queued unit that asks CMP-25 to run SF-21 step 2 for one Subscription record; its failures propagate to the queue (FR-180, ERR-028).
 
 ### CMP-28 Inertia React Stubs (stub, EL-087 to EL-091)
 
@@ -480,6 +515,21 @@ Runs inside the exclusive access of SF-2 or SF-7, after the lookup reported paid
 
 - Responsibilities: the Blade view and script of the billing-key page and the billing-key actions and routes inside CMP-11 and CMP-14 (FR-155 to FR-160).
 - Reaches the Core only through CMP-03 and CMP-01.
+
+### CMP-30 Subscription Sync Command (EL-097)
+
+- Responsibilities: select every Subscription record that is not ENDED or EXPIRED through CMP-32 and ask CMP-25 to run SF-17 for each; continue after a failure and exit with a failure code when any failed (FR-192).
+- Contacts PortOne only through CMP-25.
+
+### CMP-31 Subscription Catalog (EL-101, EL-111, EL-112)
+
+- Responsibilities: send product, discount, and invoice email template requests through CMP-08 and return the decoded responses (FR-193, RD-57).
+- Writes no record.
+
+### CMP-32 Subscription Ledger (EL-078, EL-080, EL-102)
+
+- Responsibilities: store Subscription and Subscription item records; look up by key, by portone_subscription_id (RD-55), and by Billable reference; select due PAST_DUE records and records that are not ENDED or EXPIRED; answer whether a Billable reference has a Subscription record in a given status set (FR-123); never delete (FR-144).
+- Owns: subscription storage. Does not own: decisions (CMP-24), sequencing and locks (CMP-25), PortOne (CMP-08).
 
 ## Component Responsibilities
 
@@ -498,7 +548,7 @@ Each responsibility has exactly one owner.
 | Contact with PortOne; api secret use; ERR-001                               | CMP-08                       | FR-021, FR-025 to FR-027, ERR-001                                    |
 | Webhook authenticity                                                        | CMP-09                       | FR-035, FR-037, ERR-012                                              |
 | Webhook response and event dispatch                                         | CMP-10                       | FR-036, FR-038, ERR-002                                              |
-| Webhook non-interference with records except FR-081, FR-101, FR-125        | CMP-10 (access only via CMP-07 in SF-4 step 7) | FR-039                                             |
+| Webhook non-interference with records except FR-081, FR-101, FR-125, FR-175 to FR-178 | CMP-10 (access only via CMP-07 and CMP-25 in SF-4 step 7) | FR-039 |
 | Product lookup for the stub flow                                            | CMP-11                       | FR-043, FR-045, FR-045a, FR-046                                      |
 | Error-to-response mapping in the stub flow                                  | CMP-11                       | ERR-014, ERR-015                                                     |
 | Missing store ID or channel key detection                                   | CMP-11                       | ERR-013                                                              |
@@ -520,15 +570,19 @@ Each responsibility has exactly one owner.
 | Gateway test double                                                         | CMP-18                       | FR-089 to FR-091                                                     |
 | Webhook record, de-duplication, prune of processed records                 | CMP-21                       | FR-095 to FR-097, FR-102                                             |
 | Webhook processing order, failure marking, WebhookFailed                    | CMP-10                       | FR-098 to FR-101                                                     |
-| After-commit, exactly-once dispatch of payment, billing-key, subscription events | CMP-22                  | FR-103 to FR-108, FR-124, FR-133, FR-140                             |
+| After-commit, exactly-once dispatch of payment, billing-key, subscription events | CMP-22 | FR-103 to FR-108, FR-124, FR-174, FR-194 |
 | Duplicate decision and sequence                                             | CMP-06, CMP-07               | FR-109 to FR-112, FR-164, ERR-020                                    |
 | Receipt URL                                                                 | CMP-08, CMP-07               | FR-113, FR-114                                                       |
 | Payment-method entries and easy-payment values in the stub flows            | CMP-11, CMP-28, CMP-29       | FR-115 to FR-117, ERR-021                                            |
 | Billing key records and their secrecy                                       | CMP-23                       | FR-118 to FR-120, FR-130                                             |
 | Billing-key sequences and billing-key charge                                | CMP-07                       | FR-121 to FR-129, FR-163, ERR-023 to ERR-025                         |
-| Subscription decisions                                                      | CMP-24                       | FR-131, FR-136, FR-138, FR-139, FR-141, FR-142, ERR-026, ERR-027     |
-| Subscription sequencing                                                     | CMP-25                       | FR-132, FR-133, FR-137, FR-140, FR-143, FR-144                       |
-| Due-subscription selection; queued charge                                   | CMP-26, CMP-27               | FR-134, FR-135, ERR-028                                              |
+| Subscription decisions | CMP-24 | FR-168, FR-173, FR-174, FR-177, FR-187, FR-195, ERR-027, ERR-029, ERR-030 |
+| Subscription sequencing, sync, webhooks, per-record lock | CMP-25 | FR-169 to FR-172, FR-175, FR-176, FR-178, FR-180 to FR-191, FR-194, ERR-031 |
+| Subscription and Subscription item storage | CMP-32 | EL-078, EL-080, EL-102, FR-144 |
+| Subscription invoice Payment records | CMP-07 | FR-164, FR-176 |
+| Due-retry selection; queued retry | CMP-26, CMP-27 | FR-179, FR-180, ERR-028 |
+| Subscription sync command | CMP-30 | FR-192 |
+| Products, discounts, invoice email templates | CMP-31 | FR-193 |
 | Inertia React stubs; billing-key stubs                                      | CMP-28, CMP-29               | FR-150 to FR-160, ERR-022                                            |
 | Signed test webhooks; local webhook replay                                  | CMP-19, CMP-20               | FR-092 to FR-094, ERR-019                                            |
 
@@ -539,7 +593,7 @@ Each responsibility has exactly one owner.
 - CMP-03 -> CMP-04, CMP-05, CMP-07
 - CMP-07 -> CMP-04, CMP-05, CMP-06, CMP-08
 - CMP-08 -> CMP-01
-- CMP-10 -> CMP-01, CMP-09, CMP-07 (SF-4 step 7 only: FR-081, FR-101, FR-125)
+- CMP-10 -> CMP-01, CMP-09, CMP-07, CMP-25 (SF-4 step 7 only: FR-081, FR-101, FR-125, FR-175 to FR-178)
 - CMP-18 -> nothing in the Core (implements the interface of CMP-08)
 - CMP-19 -> CMP-01, the webhook route of CMP-02, the signer of cable8mm/portone-php
 - CMP-20 -> CMP-01, CMP-08 (raw lookup), the signer of cable8mm/portone-php, the Application's webhook URL over HTTP
@@ -549,17 +603,19 @@ Each responsibility has exactly one owner.
 - CMP-15 -> CMP-01, CMP-05, CMP-16 (dispatch only)
 - CMP-16 -> CMP-07
 - CMP-10 -> CMP-21, CMP-22
-- CMP-07 -> CMP-22, CMP-23
-- CMP-25 -> CMP-07, CMP-22, CMP-23, CMP-24
-- CMP-26 -> CMP-01, CMP-25 (selection only), CMP-27 (dispatch only)
+- CMP-07 -> CMP-22, CMP-23, CMP-32 (FR-123 query only)
+- CMP-25 -> CMP-01, CMP-04, CMP-07, CMP-08, CMP-22, CMP-23, CMP-24, CMP-32
+- CMP-26 -> CMP-01, CMP-32 (selection only), CMP-27 (dispatch only)
 - CMP-27 -> CMP-25
-- CMP-03 -> CMP-25
+- CMP-30 -> CMP-32 (selection only), CMP-25
+- CMP-31 -> CMP-08
+- CMP-03 -> CMP-25, CMP-32 (EL-080 only)
 - CMP-28, CMP-29 -> CMP-01, CMP-03
-- CMP-04, CMP-05, CMP-06, CMP-09, CMP-21, CMP-22, CMP-23, CMP-24 depend on no other component.
+- CMP-04, CMP-05, CMP-06, CMP-09, CMP-21, CMP-22, CMP-23, CMP-24, CMP-32 depend on no other component.
 
 ### Forbidden dependencies
 
-- CMP-09 never depends on CMP-04, CMP-05, CMP-07. CMP-10 never depends on CMP-04, CMP-05, CMP-06, CMP-08; its only path to Customer, Payment, Billing key, and Subscription records is SF-4 step 7 through CMP-07, and its only path to Webhook records is CMP-21.
+- CMP-09 never depends on CMP-04, CMP-05, CMP-07. CMP-10 never depends on CMP-04, CMP-05, CMP-06, CMP-08; its only paths to Customer, Payment, Billing key, Subscription, and Subscription item records are SF-4 step 7 through CMP-07 and CMP-25, and its only path to Webhook records is CMP-21.
 - CMP-05 and CMP-04 never depend on CMP-08 (storage never contacts PortOne).
 - CMP-06 never depends on anything (pure decisions).
 - CMP-03 never depends on CMP-06 or CMP-08.
@@ -568,7 +624,7 @@ Each responsibility has exactly one owner.
 - CMP-11 to CMP-14 and CMP-17 never depend on CMP-04, CMP-05, CMP-06, CMP-07, CMP-08 directly; the only door into the Core is CMP-03.
 - The Core never depends on CMP-11 to CMP-14, CMP-17, or CMP-18 to CMP-20.
 - No component other than CMP-08 sends a request to PortOne; no component other than CMP-09 decides authenticity.
-- CMP-24 never depends on anything (pure decisions). CMP-25 never depends on CMP-08 directly. CMP-28 and CMP-29 never depend on any Core component other than CMP-01 and CMP-03.
+- CMP-24 never depends on anything (pure decisions). CMP-25 never writes a Payment record; its only path to Payment records is CMP-07. CMP-31 never writes a record. CMP-26 and CMP-30 never contact PortOne. CMP-28 and CMP-29 never depend on any Core component other than CMP-01 and CMP-03.
 - No component other than CMP-22 dispatches a payment, billing-key, or subscription event.
 
 ### Secret ownership
@@ -636,7 +692,7 @@ Written data: status, cancelled_amount of one Payment record. Step 5 occurs only
 | 4    | CMP-09 -> CMP-10    | Verified webhook, or failure                               |
 | 5    | CMP-10 -> CMP-21    | webhook-id, type, raw body; exclusive access of the webhook-id |
 | 6    | CMP-21 -> CMP-10    | Webhook record, already processed or not                   |
-| 7    | CMP-10 -> CMP-07    | by type: Payment ID (Transaction.Paid: completion, FR-101; Transaction.Cancelled, Transaction.PartialCancelled: SF-10, DF-9); billing-key data (BillingKey.Issued, BillingKey.Deleted: FR-125) |
+| 7    | CMP-10 -> CMP-07    | by type: Payment ID (Transaction.Paid: completion, FR-101; Transaction.Cancelled, Transaction.PartialCancelled: SF-10, DF-9); billing-key data (BillingKey.Issued, BillingKey.Deleted: FR-125); to CMP-25: Customer ID, subscription id, or invoice id (Customer.PaymentMethodRevoked, Subscription, Invoice: FR-175 to FR-178) |
 | 8    | CMP-10 -> CMP-21    | mark processed, in the unit of work of step 7; or mark failed, in its own write |
 | 9    | CMP-22 -> listeners | events held during step 7, after commit                    |
 | 10   | CMP-10 -> listeners | WebhookReceived(webhook, webhookId), or WebhookFailed      |
@@ -689,29 +745,52 @@ Steps 7 to 9 happen only when the record is still PENDING. Written data: status,
 
 Steps 3 to 5 happen only when the record is PAID, PARTIALLY_CANCELLED, AMOUNT_MISMATCH, or DUPLICATE.
 
+### DF-10 Subscription sync
+
+| Step | From -> To                  | Data                                                         |
+| ---- | --------------------------- | ------------------------------------------------------------ |
+| 1    | CMP-25 -> CMP-32            | Subscription record, under the per-record lock               |
+| 2    | CMP-25 -> CMP-08 -> PortOne | portone_subscription_id (subscription, invoices)             |
+| 3    | CMP-25 -> CMP-24            | stored record and items, PortOne subscription                |
+| 4    | CMP-24 -> CMP-25            | status, events of the change                                 |
+| 5    | CMP-25 -> CMP-32            | mirrored fields, Subscription item records                   |
+| 6    | CMP-25 -> CMP-07            | each PAID invoice whose payment has no PAID Payment record   |
+| 7    | CMP-22 -> listeners         | subscription and payment events, after commit                |
+
+### DF-11 Invoice webhook
+
+| Step | From -> To                  | Data                                                         |
+| ---- | --------------------------- | ------------------------------------------------------------ |
+| 1    | CMP-10 -> CMP-25            | invoice id, subscription id, webhook type                    |
+| 2    | CMP-25 -> CMP-32            | lookup by portone_subscription_id (RD-55)                    |
+| 3    | CMP-25 -> CMP-08 -> PortOne | invoice id (lookup); cancelSubscription on expiry            |
+| 4    | CMP-25 -> CMP-07            | Payment ID, totalAmount, Subscription reference (Invoice.Paid); Payment ID (Invoice.PaymentRefunded) |
+| 5    | CMP-25 -> CMP-24 -> CMP-32  | failed_invoice_id, failed_attempts, next_retry_at, status    |
+| 6    | CMP-25                      | SF-17 (DF-10)                                                |
+
 ### DF-8 Prune
 
 - model:prune -> CMP-05 prunable selection (EXPIRED, updated_at older than EL-034) -> deletion of the selected records.
 
 ## Architectural Rules
 
-- AR-01: Only CMP-07 changes a Payment record after creation, and only by writing a Precomputed outcome produced by CMP-06. The one other write is CMP-07 setting the Subscription reference of the first-period Payment record when CMP-25 creates its Subscription record (FR-131, RD-49). The only deletion is model:prune through the CMP-05 prunable selection of EL-035.
+- AR-01: Only CMP-07 changes a Payment record after creation, and only by writing a Precomputed outcome produced by CMP-06. Subscription invoice Payment records are created by CMP-07 with the Subscription reference and for_subscription true at creation (FR-176); no later write sets the reference. The only deletion is model:prune through the CMP-05 prunable selection of EL-035.
 - AR-02: CMP-06 never reads the clock; CMP-07 supplies the time.
 - AR-03: Payment Operations runs checks in the order of RD-09 and stops at the first failure.
 - AR-04: A PortOne request that changes remote state (cancellation) is sent only while the caller holds exclusive access on the record, only after the Precomputed outcome exists, and is never repeated by any retry.
 - AR-05: Records are written as absolute values computed before the PortOne request, so a repeated write of the same outcome is harmless.
-- AR-06: All records reachable from a Billable model are reached through its Billable reference; lookup by Payment ID alone, without scope, does not exist anywhere in the Core. The unscoped selections are the stale PENDING selection for CMP-15, which hands each record's own Billable reference onward (RD-26), the prunable selection of EL-035, the lookup by Payment ID used by EL-042 and SF-10 (RD-37, RD-39), and the Billing key record lookup by Issue ID, taken from the PortOne billing key information, used only by the BillingKey webhook path (RD-47), the due-subscription selection of CMP-26 across all Billable references (FR-134, RD-50), and the lookup of a Subscription record by its key in EL-085 (RD-50).
+- AR-06: All records reachable from a Billable model are reached through its Billable reference; lookup by Payment ID alone, without scope, does not exist anywhere in the Core. The unscoped selections are the stale PENDING selection for CMP-15, which hands each record's own Billable reference onward (RD-26), the prunable selection of EL-035, the lookup by Payment ID used by EL-042 and SF-10 (RD-37, RD-39), and the Billing key record lookup by Issue ID, taken from the PortOne billing key information, used only by the BillingKey webhook path (RD-47), the due-retry selection of CMP-26 and the sync selection of CMP-30 across all Billable references (FR-179, FR-192, RD-50), the lookup of a Subscription record by its key in EL-085 (RD-50), the lookup of a Subscription record by portone_subscription_id for Subscription and Invoice webhooks (RD-55), and the lookup of a Customer record by Customer ID for Customer.PaymentMethodRevoked (FR-175).
 - AR-07: Exceptions from CMP-08 and CMP-05 pass through CMP-07 and CMP-03 unmodified.
 - AR-08: The webhook route is the only Package route that is open to unauthenticated requests without a forgery token. No stub route is.
 - AR-09: Authenticity is decided on the raw body exactly as received, before any decoding.
-- AR-10: Each Core component stores no state outside Customer, Payment, Webhook, Billing key, and Subscription records; there is no cache of PortOne data.
+- AR-10: Each Core component stores no state outside Customer, Payment, Webhook, Billing key, Subscription, and Subscription item records; there is no cache of PortOne data, except the Subscription and Subscription item records, which mirror PortOne subscriptions and are refreshed only by SF-17 (RD-54).
 - AR-11: Behavior that depends on an unverified PortOne assumption lives only in CMP-08 and CMP-13.
 - AR-12: Amounts in the Core are plain integers with no currency attached.
 - AR-13: A component refuses work it does not own by having no access to it (see Forbidden dependencies), not by checking at run time.
 - AR-15: Every effect of a webhook is preceded by its Webhook record and followed, in the same unit of work, by marking it processed (RD-43).
 - AR-16: Payment, billing-key, and subscription events are dispatched only by CMP-22, only after commit, at most once per committed change (RD-42).
 - AR-17: The billing key value is never written to a log, an event, a response, or a published page; only CMP-23 decrypts it and only CMP-08 sends it. Exception: EL-021 WebhookReceived hands the verified webhook object, as PortOne sent it, to in-process listeners; it is not stored (RD-48).
-- AR-14: The Package registers no schedule; the Application decides whether and when EL-031, EL-084, and model:prune run (FR-065).
+- AR-14: The Package registers no schedule; the Application decides whether and when EL-031, EL-084, EL-097, and model:prune run (FR-065).
 
 ## Failure Boundaries
 
@@ -747,6 +826,10 @@ Steps 3 to 5 happen only when the record is PAID, PARTIALLY_CANCELLED, AMOUNT_MI
 | expired record paid later at PortOne                                 | not a failure     | n/a                           | stays EXPIRED until EL-005 is called; then PAID (FR-021)                              | Developer or an Application webhook listener                       |
 | concurrent calls on one Payment record                               | CMP-05, CMP-07    | exclusive access              | serialized                                                                            | callers wait                                                       |
 | concurrent Customer creation                                         | CMP-04            | CMP-04                        | one record                                                                            | callers converge                                                   |
+| PortOne failure while handling a Subscription or Invoice webhook | CMP-08 | CMP-10 (FR-100) | rolled back; Webhook record failed | PortOne redelivery, WebhookFailed |
+| failure after createSubscription in EL-079 (FR-171) | CMP-25 | CMP-25 | Subscription record kept; no cancelSubscription | Developer (exception); completed by SF-17 |
+| retrySubscriptionInvoice refused (FR-180) | CMP-08 | CMP-27 | none | queue (job failure) |
+| one record fails in EL-097 (FR-192) | CMP-25 | CMP-30 | that record unchanged | failure exit code |
 
 Known divergence (refund, post-acceptance write failure), full rule in RD-11:
 
@@ -757,9 +840,10 @@ Known divergence (refund, post-acceptance write failure), full rule in RD-11:
 ## Non-Goals
 
 - No component other than CMP-07 changes Payment record state.
-- No path exists from the Webhook Receiver to records other than SF-4 step 7 through CMP-07 and Webhook records through CMP-21; a webhook changes record state only by FR-081, FR-101, and FR-125.
-- No reconciliation, polling, or background synchronization with PortOne other than the Application-scheduled expiry check of stale PENDING records (SF-7) the cancellation sync on demand or on a cancellation webhook (SF-10), and the completion on a Transaction.Paid webhook (FR-101).
-- No automatic retry of any PortOne request.
+- No path exists from the Webhook Receiver to records other than SF-4 step 7 through CMP-07 and Webhook records through CMP-21; a webhook changes record state only by FR-081, FR-101, FR-125, and FR-175 to FR-178.
+- No reconciliation, polling, or background synchronization with PortOne other than the Application-scheduled expiry check of stale PENDING records (SF-7) the cancellation sync on demand or on a cancellation webhook (SF-10), the completion on a Transaction.Paid webhook (FR-101), and the subscription sync (SF-17) on a call, a Subscription or Invoice webhook, or EL-097.
+- No automatic retry of any PortOne request; EL-085 asks PortOne to pay a FAILED invoice again, it does not repeat a failed request.
+- No PortOne payment schedules for subscriptions.
 - No notification channel for a failed local write other than the propagated exception (RD-11).
 - No entity for a payment attempt; each preparation creates a new Payment record. Abandoned PENDING records are expired only by SF-7 and deleted only by SF-8, both run by the Application.
 - No deletion of PAID, PARTIALLY_CANCELLED, or CANCELLED records.
@@ -785,7 +869,7 @@ Known divergence (refund, post-acceptance write failure), full rule in RD-11:
 - INV-11: Between reading a record for a decision and writing the resulting outcome, no other operation of the Package reads that record for a decision or writes it.
 - INV-12: Every PortOne request originates in CMP-08. Every authenticity decision originates in CMP-09.
 - INV-13: No event is dispatched without a successful verification. Per webhook-id at most one WebhookReceived is dispatched, after its first successful processing; a processed repeat dispatches nothing (FR-097); a failed processing dispatches only WebhookFailed (FR-100).
-- INV-14: A webhook request reads and writes Customer, Payment, Billing key, and Subscription records only through CMP-07 in SF-4 step 7 (FR-081, FR-101, FR-125), and Webhook records only through CMP-21.
+- INV-14: A webhook request reads and writes Customer, Payment, Billing key, Subscription, and Subscription item records only through CMP-07 and CMP-25 in SF-4 step 7 (FR-081, FR-101, FR-125, FR-175 to FR-178), and Webhook records only through CMP-21.
 - INV-15: Raw body bytes reach CMP-09 unmodified.
 - INV-16: The api secret exists only inside CMP-08's use; the webhook secret only in CMP-10, as an input to CMP-09, and in CMP-19 and CMP-20 for signing.
 - INV-17: In the stub flow, amount and order name come only from the CMP-11 product lookup; the request supplies at most a product identifier; `complete` reads only the Payment ID from the request.
@@ -794,6 +878,7 @@ Known divergence (refund, post-acceptance write failure), full rule in RD-11:
 - INV-20: The Core runs identically with the stubs absent.
 - INV-23: The completion page shows only a Payment record of the authenticated user that has been paid (PAID, PARTIALLY_CANCELLED, CANCELLED).
 - INV-21: A Payment record is deleted only when its status is EXPIRED and its updated_at is older than EL-034.
+- INV-24: The mirrored fields of a Subscription record change only by SF-17; failed_invoice_id, failed_attempts, and next_retry_at change only by SF-18 and SF-21.
 - INV-22: A record becomes EXPIRED only after a lookup in which PortOne reported a "not paid at the time of the check" result. EXPIRED is not a promise that the payment can never be paid; EL-005 completes it if it is paid later.
 
 ## Resolved Decisions
@@ -852,12 +937,17 @@ Each entry: what was ambiguous, what was decided, why. Entries marked **owner-co
 - RD-42 (owner-confirmed, v0.7.0): Ambiguous: Applications deduplicated payment reactions themselves (lock, status check, the same handler on webhook and expiry events). Decided: one Payment event per committed change, whatever its source, dispatched after commit by CMP-22; the webhook-type and expiry-specific events are removed. Why: the Package owns every PortOne concern; an Application reacts once per change with its own domain work.
 - RD-43 (owner-confirmed, v0.7.0): Ambiguous: repeated webhook deliveries. Decided: a Webhook record per webhook-id, written before any effect, marked processed with the effect in one unit of work; a processed webhook-id is a no-op; a failed one is processed again on redelivery. Supersedes RD-20 and the no-record rule of RD-05 and RD-39 for the webhook path.
 - RD-44 (owner-confirmed, v0.7.0): Ambiguous: an order-like Billable model paid twice through two payment attempts. Decided: opt-in per Billable model (EL-069); the second paid payment is cancelled automatically under exclusive access of the Billable reference, mirroring the amount-mismatch rule. Why: a user-like Billable model legitimately has many paid payments.
-- RD-45 (owner-confirmed, v0.7.0): Ambiguous: how renewals are scheduled. Decided: the Package charges due subscriptions itself through the Application's scheduler and queue with payWithBillingKey, not through PortOne payment schedules. Why: retries and expiry stay under the Package's rules and are testable without PortOne state.
+- RD-45 (superseded by RD-54): Ambiguous: how renewals are scheduled. Decided: the Package charged due subscriptions itself with payWithBillingKey.
 - RD-46 (owner-confirmed, v0.7.0): Ambiguous: Inertia React stubs. Decided: a second publish tag with TSX pages, an Inertia controller, and the same routes and JSON prepare actions; the Blade stubs stay. The two tags publish the controller and the route file to the same paths, so an Application uses one variant.
 - RD-47 (owner-confirmed, T-046): Ambiguous: AR-06 forbids unscoped lookup, but a BillingKey webhook carries only the billing key and the store ID. Decided: CMP-07 asks CMP-08 for the billing key information, and CMP-23 offers one lookup of the Billing key record by the Issue ID it reports, under exclusive access, used only by the BillingKey webhook path (FR-125). Why: the webhook names no Billable reference, and the Issue ID PortOne reports identifies exactly one record; every rule after the lookup is shared with EL-073.
 - RD-48 (owner-confirmed, T-046): Ambiguous: EL-021 carries the verified webhook object, and a BillingKey webhook object contains the billing key. Decided: WebhookReceived keeps the object as PortOne sent it; the Package stores no part of it with the key (FR-095) and writes it to no log. Why: PRODUCT_SPEC defines EL-021 with the verified webhook object, and the hand-off stays inside the Application's process without being persisted.
-- RD-49 (owner-confirmed, T-047): Ambiguous: AR-01 allows only Precomputed outcomes as Payment record writes, but FR-131 links the first-period Payment record to a Subscription record that exists only after that record is PAID. Decided: CMP-07 writes the Subscription reference of that record in the unit of work in which CMP-25 creates the Subscription record; renewal records carry the reference from creation. Why: the link is not a state change of the payment and must commit together with the Subscription record.
-- RD-50 (owner-confirmed, T-047): Ambiguous: AR-06 forbids unscoped lookup, but EL-084 must see due subscriptions of every Billable model and EL-085 receives only a Subscription record. Decided: CMP-26 selects the keys of due ACTIVE and PAST_DUE records across all Billable references and queues one EL-085 per key; CMP-25 reads the record by that key and uses its own Billable reference for every charge and billing-key lookup. Why: mirrors RD-26; every decision and write after the selection stays inside the record's scope.
-- RD-51 (owner-confirmed, T-047): Ambiguous: FR-140 requires exclusive access of a Subscription record across the payWithBillingKey request, while AC-109 requires the renewal Payment record to be committed before that request, so the exclusive access cannot be one open unit of work. Decided: CMP-25 holds a per-record lock that is independent of units of work for the whole of EL-081, EL-082, EL-083, and EL-085, and makes each write in its own unit of work under the record's row lock after re-reading it. The lock expires by itself after a crash; a caller that cannot obtain it in time fails without a change. Why: a re-run after a crash finds the committed PENDING record, or the record another completion already paid (RD-53), and concurrent runs cannot charge one period twice.
-- RD-52 (owner-confirmed, T-047): Ambiguous: a single-payment Billable model (EL-069) that subscribes would have every renewal cancelled as a duplicate; and the first-period record of EL-079 is linked to its Subscription record only after it is PAID, so a webhook, expiry, or EL-042 completion that reaches it first cannot tell it from an ordinary payment. Decided: CMP-07 sets for_subscription on every Payment record it creates for EL-079 or EL-085, at creation; the duplicate check of SF-12 is skipped for a record whose for_subscription is true, whichever completion runs it, and CMP-05 does not count such records as another paid record (FR-164). Why: a subscription is paid once per period by design, its payments are not the single payment the model declares, and a mark written at creation holds on every completion path.
-- RD-53 (owner-confirmed, 2026-11-18): Ambiguous: FR-137 completed only PENDING Payment records of the period and otherwise charged, while T-047 and RD-51 require that a re-run never charges a period twice; when a run failed its lookup after a successful charge and a Transaction.Paid webhook or EL-032 completed the record before the retry, the retry found no PENDING record and charged the period again. Decided: CMP-25 first looks for a Payment record of the period with status PAID, PARTIALLY_CANCELLED, CANCELLED, or AMOUNT_MISMATCH and renews with it without a charge and without a second PaymentCompleted; AMOUNT_MISMATCH_CANCELLED counts as not paid; then PENDING records are completed oldest first; then SF-14 charges. Why: each of those statuses means the payer was charged for the period (a refund is the Developer's decision), while AMOUNT_MISMATCH_CANCELLED was cancelled by the Package itself; the completing path already dispatched PaymentCompleted.
+- RD-49 (superseded by AR-01 as changed for FR-176): Ambiguous: linking the first-period Payment record to its Subscription record after it became PAID.
+- RD-50 (owner-confirmed, T-047; changed 2026-12-10): Ambiguous: AR-06 forbids unscoped lookup, but EL-084 and EL-097 must see subscriptions of every Billable model and EL-085 receives only a Subscription record. Decided: CMP-26 selects the keys of due PAST_DUE records and CMP-30 the keys of records that are not ENDED or EXPIRED, across all Billable references, through CMP-32; CMP-25 reads the record by that key and uses its own Billable reference for every later step. Why: mirrors RD-26; every decision and write after the selection stays inside the record's scope.
+- RD-51 (superseded by RD-58): Ambiguous: exclusive access of a Subscription record across the payWithBillingKey request.
+- RD-52 (owner-confirmed, T-047; changed 2026-12-10): Ambiguous: a single-payment Billable model (EL-069) that subscribes would have every subscription payment cancelled as a duplicate. Decided: CMP-07 sets for_subscription when it creates a subscription invoice Payment record (FR-176); the duplicate check of SF-12 is skipped for a record whose for_subscription is true, whichever completion runs it, and CMP-05 does not count such records as another paid record (FR-164). Why: a subscription is paid once per period by design, and its payments are not the single payment the model declares.
+- RD-53 (superseded by RD-54): Ambiguous: a re-run of a renewal charging a period twice. PortOne bills each period once.
+- RD-54 (owner-confirmed, 2026-12-10): Ambiguous: who bills subscriptions. Decided: PortOne subscriptions bill each period; the Package mirrors them and retries FAILED invoices with retrySubscriptionInvoice on the EL-058 schedule because PortOne does not retry. Why: the Package follows PortOne's own features; no production Application used the self-billed subscriptions.
+- RD-55 (owner-confirmed, 2026-12-10): Ambiguous: AR-06 forbids unscoped lookup, but Subscription and Invoice webhooks carry only PortOne ids. Decided: CMP-32 offers one lookup by portone_subscription_id, used only by CMP-25 for webhooks; every later step uses the record's own Billable reference. Why: mirrors RD-47.
+- RD-56 (owner-confirmed, 2026-12-10): Ambiguous: a missed Invoice.Paid webhook leaves a paid period without a Payment record. Decided: SF-17 reads the subscription's invoices and creates the missing Payment records, so EL-097 and every later sync recover it. Why: PortOne webhooks are at-least-once but not guaranteed to arrive.
+- RD-57 (owner-confirmed, 2026-12-10): Ambiguous: where product, discount, and invoice email template operations live. Decided: CMP-31, outside any Billable scope, writing no record. Why: they are store-wide PortOne settings.
+- RD-58 (owner-confirmed, 2026-12-10): Ambiguous: FR-194 requires exclusive access of a Subscription record across PortOne requests. Decided: CMP-25 holds the per-record lock of TECH_STACK.md for the whole of each SF-17 to SF-21 run, independent of units of work; writes happen in a unit of work inside it. Why: a unit of work cannot stay open across PortOne requests, and concurrent syncs must not interleave.

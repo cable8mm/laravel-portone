@@ -25,7 +25,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * The Blade and the React stubs publish the same controller class, so each test loads it in its own process.
  *
- * Billing-key PortOne values are traced to the T-045 observation (tools/probes/portone-billing-key-observation.json)
+ * Billing-key PortOne values are traced to the T-045 observation (probes/portone-billing-key-observation.json)
  * and the T-048 observation (tests/E2E/portone-billing-key-stub-observation.json): a successful redirect query carries
  * only billingKey; a failure query carries billingKey (never issued), code, message, and pgCode and pgMessage when
  * the PG gives them; getBillingKeyInfo after issuance reports status ISSUED with customer.id and issueId equal to the

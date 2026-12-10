@@ -162,7 +162,7 @@ composer live -- --filter PortOneCheckoutFlowTest    # 하나만
 
 | 테스트                           | 결제창 조작                         | 추가 요구사항                                                                     |
 | -------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------- |
-| `PortOneCheckoutCompletionTest`  | 10,000원 결제 1회 완료              | 조회 probe 관측(`tools/probes/portone-payment-lookup-observation.json`)           |
+| `PortOneCheckoutCompletionTest`  | 10,000원 결제 1회 완료              | 조회 probe 관측(`probes/portone-payment-lookup-observation.json`)           |
 | `PortOneCheckoutFlowTest`        | 10,000원 결제 1회 완료, 1회 창 닫기 | —                                                                                 |
 | `PortOnePaymentCancellationTest` | 100원 결제 2회 완료                 | —                                                                                 |
 | `PortOnePaymentCompletionTest`   | 100원 결제 1회 완료                 | 조회 probe 관측                                                                   |
@@ -170,7 +170,7 @@ composer live -- --filter PortOneCheckoutFlowTest    # 하나만
 | `PortOnePaymentCommandTest`      | 100원 결제 1회 완료                 | — (`portone:payment` 출력을 확인하고, 가린 응답을 기록한 뒤 취소)                 |
 | `PortOneWebhookEventsTest`       | 1,000원 결제 1회 완료, 1회 창 닫기  | `PORTONE_WEBHOOK_PUBLIC_URL`, `PORTONE_WEBHOOK_SECRET`, ngrok (§2.5)              |
 | `PortOnePaymentRefundTest`       | 100원 1회 + 10,000원 2회 결제 완료  | 취소 테스트 관측(이미 취소된 결제 ID, 재사용 가능)                                |
-| `PortOnePaymentExpiryTest`       | 100원 결제 1회 완료, 1회 창 닫기    | 버려진 결제 probe 관측(`tools/probes/portone-abandoned-payment-observation.json`) |
+| `PortOnePaymentExpiryTest`       | 100원 결제 1회 완료, 1회 창 닫기    | 버려진 결제 probe 관측(`probes/portone-abandoned-payment-observation.json`) |
 | `PortOneWebhookTest`             | 100원 결제 1회 완료                 | `PORTONE_WEBHOOK_PUBLIC_URL`, `PORTONE_WEBHOOK_SECRET`, ngrok (§2.5)              |
 | `PortOneCancellationSyncTest`    | 1,000원 결제 1회 완료               | ngrok (§2.5), 포트원 콘솔에서 300원 부분 취소 → 나머지 700원 취소 (안내에 따라)   |
 | `PortOneWebhookReplayTest`       | 없음                                | 취소 테스트 관측(이미 취소된 결제 ID, 재사용 가능), `PORTONE_WEBHOOK_SECRET`      |
@@ -221,7 +221,7 @@ PORTONE_WEBHOOK_PUBLIC_URL=https://<ngrok-host>/portone/webhook composer live --
 ## 3. 독립 관측 probe (T-002 / T-003)
 
 패키지 코드와 무관하게 **외부 경계 동작 자체를 관측**하는 독립 스크립트입니다.
-결과는 `tools/probes/`의 probe 관측 JSON 두 개에 기록되고, 일부 live 테스트가 이를
+결과는 `probes/`의 probe 관측 JSON 두 개에 기록되고, 일부 live 테스트가 이를
 입력으로 읽습니다.
 
 ### 3.0 왜 probe가 필요한가
@@ -239,12 +239,12 @@ PORTONE_WEBHOOK_PUBLIC_URL=https://<ngrok-host>/portone/webhook composer live --
 - **버려진 결제 probe (T-021)**: 브라우저 SDK probe 페이지의 "Abandoned payments" 버튼 두 개로,
   결제창을 열어 둔 동안(READY)과 닫은 뒤(FAILED), 같은 paymentId로 다시 결제했을 때(PAID)의
   상태를 패키지 없이 조회 API로 직접 기록합니다. 조회 결과는
-  `tools/probes/portone-abandoned-payment-log.jsonl`(gitignore)에 쌓이고, 정리한 결과가
+  `probes/portone-abandoned-payment-log.jsonl`(gitignore)에 쌓이고, 정리한 결과가
   `portone-abandoned-payment-observation.json`입니다.
 
 ### 3.0.1 왜 워크벤치(live 테스트) 안에 넣지 않는가
 
-probe는 `tests/`나 워크벤치 안이 아니라 `tools/probes/`에 둡니다. 임의 선택이 아니라
+probe는 `tests/`나 워크벤치 안이 아니라 `probes/`에 둡니다. 임의 선택이 아니라
 `.replworks/TECH_STACK.md` §4에 명시된 규칙입니다. probe의 목적이 패키지 자체 코드와
 독립적으로 외부 동작을 관측하는 것이므로 `tests/` 밖에 있어야 합니다.
 
@@ -270,14 +270,14 @@ probe는 `tests/`나 워크벤치 안이 아니라 `tools/probes/`에 둡니다.
 **브라우저 SDK probe (T-002)** — PG 창이 열리는지·완료/미완료 결과 코드를 관측:
 
 ```bash
-php -S 127.0.0.1:8765 tools/probes/portone-browser-sdk-probe.php
+php -S 127.0.0.1:8765 probes/portone-browser-sdk-probe.php
 # 브라우저에서 열고: 한 번은 결제 완료, 한 번은 창만 닫기
 ```
 
 **결제 조회 probe (T-003)** — 위 관측의 paymentId로 상태·금액을 조회:
 
 ```bash
-php tools/probes/portone-payment-lookup-probe.php
+php probes/portone-payment-lookup-probe.php
 ```
 
 > 관측 파일은 의도된 출력입니다(커밋 대상). 다만 **시크릿 값이 들어가지 않도록** 주의하세요.

@@ -38,7 +38,7 @@ use RuntimeException;
  * Webhook bodies have the shape of the live recordings in tests/E2E/portone-webhook-observation.json
  * (Transaction.Paid, Transaction.Cancelled) and tests/E2E/portone-webhook-events-observation.json
  * (Transaction.PartialCancelled, Transaction.Failed). PortOne lookups are traced to
- * tests/E2E/portone-payment-command-observation.json (PAID, cancelled 0), tools/probes/portone-abandoned-payment-observation.json
+ * tests/E2E/portone-payment-command-observation.json (PAID, cancelled 0), probes/portone-abandoned-payment-observation.json
  * (READY), tests/E2E/portone-payment-cancellation-observation.json (PARTIAL_CANCELLED 30 and CANCELLED 100 of 100),
  * tests/E2E/portone-amount-mismatch-observation.json (paid 100 for a prepared 10000); the failed cancellation to
  * tests/E2E/portone-payment-refund-observation.json (HTTP 409 PAYMENT_ALREADY_CANCELLED); an invalid api secret to T-003.

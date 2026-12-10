@@ -48,7 +48,7 @@ use Throwable;
  * T-047: subscriptions (SCR-013, EL-058, FR-065, FR-123, FR-131 to FR-144, FR-164, FR-165, ERR-024, ERR-026 to ERR-028, FLOW-007,
  * AC-102, AC-106 to AC-110, AC-115, RD-53).
  *
- * Every PortOne value below is traced to the T-045 observation (tools/probes/portone-billing-key-observation.json):
+ * Every PortOne value below is traced to the T-045 observation (probes/portone-billing-key-observation.json):
  * - getBillingKeyInfo after issuance: status ISSUED with customer.id and issueId equal to the issuance values (steps.billingKeyInfo).
  * - payWithBillingKey success, then getPayment PAID with amount.total 100 and a receiptUrl on testpartner.kcp.co.kr
  *   (steps.charge, steps.chargedPaymentLookup).
@@ -58,7 +58,7 @@ use Throwable;
  *   so getPayment is PAYMENT_NOT_FOUND (steps.afterDeletion).
  *
  * - A failed getPayment after an accepted charge uses the observed invalid-secret response, UnauthorizedException HTTP 401
- *   UNAUTHORIZED (tools/probes/portone-payment-lookup-observation.json invalidApiSecret).
+ *   UNAUTHORIZED (probes/portone-payment-lookup-observation.json invalidApiSecret).
  *
  * The billing key and receipt URL path are placeholders because the observation redacts them.
  */

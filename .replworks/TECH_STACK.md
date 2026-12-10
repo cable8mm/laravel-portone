@@ -7,7 +7,7 @@
 - The Package MUST NOT require laravel/framework.
 - Eloquent ORM and Laravel migrations: as provided by the illuminate/\* version in use.
 - illuminate/console and illuminate/queue: ^12.0 || ^13.0; required for the expiry command (EL-031) and the expiry job (EL-032).
-- cable8mm/portone-php: ^0.8.0 (Webhook\WebhookSigner is required by EL-050 and EL-051; Browser\RedirectResult, Browser\BrowserPaymentRequest with customerName, Browser\BrowserBillingKeyRequest, Browser\BillingKeyRedirectResult, the Payment amount accessors, and Payment receiptUrl are required by the Core and the stubs; BillingKeyClient and PaymentClient payWithBillingKey are required by the billing-key components)
+- cable8mm/portone-php: ^0.10.0 (Webhook\WebhookSigner is required by EL-050 and EL-051; Browser\RedirectResult, Browser\BrowserPaymentRequest with customerName, Browser\BrowserBillingKeyRequest, Browser\BillingKeyRedirectResult, the Payment amount accessors, and Payment receiptUrl are required by the Core and the stubs; BillingKeyClient and PaymentClient payWithBillingKey are required by the billing-key components; SubscriptionClient with its customer, product, discount, invoice, and invoice email template clients, and Webhook\WebhookCustomer, Webhook\WebhookSubscription, and Webhook\WebhookInvoice are required by the subscription components)
 - illuminate/http: ^12.0 || ^13.0; required for the HTTP request of the webhook replay command (EL-051)
 - Composer: PSR-4 autoload, Laravel package discovery through composer.json extra.laravel.providers
 - orchestra/testbench: ^10.0 || ^11.0, including Workbench
@@ -64,9 +64,11 @@
 - Persistence MUST use Eloquent models and migrations.
 - The expiry command MUST be an Artisan command registered by the service provider.
 - The expiry job MUST implement Illuminate\Contracts\Queue\ShouldQueue and MUST use the Application's default queue connection.
+- The subscription retry command (EL-084) and the subscription sync command (EL-097) MUST be Artisan commands registered by the service provider.
+- The subscription retry job (EL-085) MUST implement Illuminate\Contracts\Queue\ShouldQueue and MUST use the Application's default queue connection.
 - The prunable definition (EL-035) MUST use Laravel's MassPrunable model trait so that model:prune can select it.
 - Configuration values MUST be read through config().
-- The per-record lock of a Subscription record (RD-51) MUST be a Laravel atomic cache lock (Cache::lock) on the Application's default cache store, which MUST support atomic locks; the lock TTL is 300 seconds, and a caller waits at most 120 seconds and then fails with Illuminate\Contracts\Cache\LockTimeoutException.
+- The per-record lock of a Subscription record (FR-194, RD-58) MUST be a Laravel atomic cache lock (Cache::lock) on the Application's default cache store, which MUST support atomic locks; the lock TTL is 300 seconds, and a caller waits at most 120 seconds and then fails with Illuminate\Contracts\Cache\LockTimeoutException.
 - The stub script MUST be an ES module.
 - The stub script MUST import PortOne from @portone/browser-sdk/v2 (verify).
 - The published checkout view MUST load the stub script with Laravel Vite; the Application is responsible for building its published resources/js/portone-checkout.js entry.
@@ -100,7 +102,7 @@
 - Live browser tests MUST authenticate with Dusk loginAs().
 - The composer serve app MUST show a developer guide at / without signing anyone in, with a link that signs in the seeded Workbench user and opens the Workbench sample shop.
 - The Workbench app served by composer serve MUST read the same local .env file as live tests; PHPUnit runs (APP_ENV=testing) MUST NOT read it.
-- Live verification probes are a documented exception to the no-PHP-built-in-server-router rule: probes MUST reside outside tests/ under tools/probes/ because their purpose is to observe external behavior independently of the Package's own code; the no-router rule applies to live tests only.
+- Live verification probes are a documented exception to the no-PHP-built-in-server-router rule: probes MUST reside outside tests/ under probes/, each new probe in probes/<YYYY-MM-DD>-<slug>/ with its report in .replworks/observations/ (AGENTS.md PROBE_PATHS), because their purpose is to observe external behavior independently of the Package's own code; the no-router rule applies to live tests only.
 - Coverage threshold: None.
 - Coverage tooling MUST NOT be configured.
 - CI MUST run: composer validate, Pint in check mode, PHPStan, PHPUnit, Prettier in check mode, ESLint, the TypeScript check of the React stubs, Vitest.
@@ -126,7 +128,7 @@
 - composer.json require MUST contain only php, illuminate/\* components, and cable8mm/portone-php.
 - composer.json require-dev MUST contain orchestra/testbench, orchestra/testbench-dusk, phpunit/phpunit, laravel/pint, phpstan/phpstan, and larastan/larastan.
 - package.json is used only for development and testing of the Package; it MUST list dependencies under devDependencies only, and its dependency list is not otherwise restricted.
-- Dev-only files MUST be excluded from the distribution archive with export-ignore in .gitattributes: tests/, workbench/, package.json, package-lock.json, vitest.config.js, eslint.config.js, .prettierrc, phpstan.neon.dist, pint.json, phpunit.xml.dist, testbench.yaml, phpunit.dusk.xml, tools/probes/, .github/.
+- Dev-only files MUST be excluded from the distribution archive with export-ignore in .gitattributes: tests/, workbench/, package.json, package-lock.json, vitest.config.js, eslint.config.js, .prettierrc, phpstan.neon.dist, pint.json, phpunit.xml.dist, testbench.yaml, phpunit.dusk.xml, probes/, .replworks/, .github/.
 - Distribution target: public GitHub repository and Packagist.
 - Versioning: SemVer.
 - Release tags MUST match vMAJOR.MINOR.PATCH.

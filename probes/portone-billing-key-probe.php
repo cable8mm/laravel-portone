@@ -5,11 +5,11 @@ declare(strict_types=1);
 // Live observation of billing-key issuance, charge, failure, cancellation,
 // deletion, and the BillingKey webhooks (T-045). Run as the PHP built-in
 // server's router from the package root:
-//   php -S localhost:8767 tools/probes/portone-billing-key-probe.php
+//   php -S localhost:8767 probes/portone-billing-key-probe.php
 // It talks to PortOne with the portone-php clients only, never through the Package.
 //
-// The observation (no secrets) is written to tools/probes/portone-billing-key-observation.json.
-// The issued billing key is kept only in tools/probes/portone-billing-key-state.local.json,
+// The observation (no secrets) is written to probes/portone-billing-key-observation.json.
+// The issued billing key is kept only in probes/portone-billing-key-state.local.json,
 // which is git-ignored, so later steps can use it.
 
 use Cable8mm\PortonePhp\Client\BillingKeyClient;
@@ -32,7 +32,7 @@ if (str_starts_with($path, '/node_modules/')) {
     return false;
 }
 
-$root = dirname(__DIR__, 2);
+$root = dirname(__DIR__);
 require $root.'/vendor/autoload.php';
 Dotenv::createImmutable($root)->safeLoad();
 

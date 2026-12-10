@@ -17,7 +17,7 @@ use Orchestra\Testbench\TestCase;
 /**
  * T-048: the billing-key Blade stubs (EL-092, EL-093, FR-040, FR-155 to FR-160, ERR-022, AC-112).
  *
- * PortOne values are traced to the T-045 observation (tools/probes/portone-billing-key-observation.json):
+ * PortOne values are traced to the T-045 observation (probes/portone-billing-key-observation.json):
  * a successful redirect query carries only billingKey; a failure query carries billingKey (never issued), code,
  * message, and pgCode and pgMessage when the PG gives them (issuances); getBillingKeyInfo after issuance reports
  * status ISSUED with customer.id and issueId equal to the issuance values (steps.billingKeyInfo).

@@ -12,6 +12,6 @@
 /cache/
 /tests/E2E/debug/
 /.claude/launch.json
-/tools/probes/*.jsonl
-/tools/probes/*.local.json
-/tools/probes/*.lock
+/probes/*.jsonl
+/probes/*.local.json
+/probes/*.lock

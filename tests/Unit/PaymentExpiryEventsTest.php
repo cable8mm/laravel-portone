@@ -30,7 +30,7 @@ use Orchestra\Testbench\TestCase;
 /**
  * T-035, T-040: the expiry job reports each written outcome as one payment event with source expiry (AC-085).
  *
- * Lookup results are traced to tools/probes/portone-abandoned-payment-observation.json (T-021):
+ * Lookup results are traced to probes/portone-abandoned-payment-observation.json (T-021):
  * PAID 100, FAILED 100, READY 100, PAYMENT_NOT_FOUND; the cancellation failure to
  * tests/E2E/portone-payment-refund-observation.json (T-010): HTTP 409 PAYMENT_ALREADY_CANCELLED;
  * an invalid api secret to T-003: HTTP 401 UNAUTHORIZED.
