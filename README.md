@@ -1214,7 +1214,7 @@ php artisan portone:webhook-replay Transaction.PartialCancelled <paymentId> --da
 - 서버 검증: 금액·주문명은 서버의 상품에서만 정해지고, `completePayment()`가 PortOne 조회로 상태와 금액을 확인
 - 전액 취소, 여러 번 나눠 하는 부분 취소, PortOne이 거절한 취소
 - 금액 불일치 자동 취소: `completePayment()`와 만료 검사 모두 PortOne에서 `CANCELLED`로 바뀜
-- 웹훅 서명 검증과 `WebhookReceived` 발송 (ngrok 공개 URL)
+- 웹훅 서명 검증과 `WebhookReceived` 발송 (cloudflared 터널 공개 URL)
 - 포트원 콘솔에서 한 부분 취소·전액 취소가 웹훅으로 결제 레코드에 반영됨(`PARTIALLY_CANCELLED` 300원 → `CANCELLED` 1,000원, 이벤트 전에 갱신)
 - `portone:webhook-replay`로 보낸 서명 웹훅이 앱의 검증을 통과하고 취소 동기화가 실행됨
 - 결제 대기 건 만료: 결제창을 연 적 없음 `PAYMENT_NOT_FOUND`, 결제창이 열려 있음 `READY`, 닫음 `FAILED`,

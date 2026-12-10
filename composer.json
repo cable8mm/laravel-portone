@@ -59,6 +59,10 @@
       "@build",
       "@php vendor/bin/testbench serve --ansi"
     ],
+    "tunnel": [
+      "Composer\\Config::disableProcessTimeout",
+      "cloudflared tunnel --config ~/.cloudflared/laravel-portone.yml run"
+    ],
     "apidoc": "rm -rf build; rm -rf cache; doctum.phar update doctum.php --output-format=github --no-ansi --no-progress -v;",
     "opendoc": "open build/index.html",
     "lint": [

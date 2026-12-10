@@ -32,7 +32,7 @@
 - ESLint: ^10.0
 - GitHub Actions: CI
 - Packagist: distribution
-- ngrok: development-only public URL for live webhook verification
+- cloudflared: development-only named Cloudflare Tunnel with a fixed public hostname for live webhook verification
 - orchestra/testbench-dusk: ^10.0 || ^11.0; development-only; provides laravel/dusk and php-webdriver/webdriver transitively; used only for live browser tests, never run in CI
 
 ## 2. Framework- or tool-mandated paths and file names only
@@ -89,16 +89,16 @@
 - The React stubs MUST be tested with Vitest, jsdom, and @testing-library/react, with @inertiajs/react and @portone/browser-sdk replaced by mocks.
 - Live verification of the React stubs MUST run through a Workbench Inertia app built with Vite and @vitejs/plugin-react.
 - Live verification MUST run through Testbench Workbench using the published stubs.
-- Live webhook verification MUST use an ngrok public URL.
+- Live webhook verification MUST use the fixed public hostname of a named cloudflared tunnel that forwards to the Testbench Dusk serve port; ngrok MUST NOT be used.
 - Live verification MUST NOT run in CI.
 - Live tests MUST be under tests/E2E/ and MUST be covered only by phpunit.dusk.xml.
 - Each live test MUST be runnable on its own: it MUST create any payment it consumes and MUST NOT require another live test to run first. A live test MAY reuse a recorded resource that stays valid across runs.
 - composer test MUST exclude tests/E2E/.
 - Live browser tests (the Payer opens and completes the PG payment window) MUST use Orchestra Testbench Dusk against the Workbench app and MUST NOT use a PHP built-in server router script.
 - Live server-only tests (no payment window) MUST use plain live PHP requests through the Workbench app.
-- Live webhook tests MUST assert delivery at the Workbench portone.webhook route through ngrok; a browser is used only to trigger a payment, never to receive the webhook.
+- Live webhook tests MUST assert delivery at the Workbench portone.webhook route through the cloudflared tunnel; a browser is used only to trigger a payment, never to receive the webhook.
 - Live browser tests MUST run headed so the human can operate the PG payment window; DUSK_HEADLESS_DISABLED=1 MUST disable headless and MUST be set in the composer live script.
-- The Testbench Dusk serve port MUST be known and configurable so the ngrok target matches; it is set through DUSK_SERVE_URL, or DUSK_SERVE_PORT/DUSK_SERVE_HOST (default port 8001).
+- The Testbench Dusk serve port MUST be known and configurable so the cloudflared tunnel target matches; it is set through DUSK_SERVE_URL, or DUSK_SERVE_PORT/DUSK_SERVE_HOST (default port 8001).
 - Live browser tests MUST authenticate with Dusk loginAs().
 - The composer serve app MUST show a developer guide at / without signing anyone in, with a link that signs in the seeded Workbench user and opens the Workbench sample shop.
 - The Workbench app served by composer serve MUST read the same local .env file as live tests; PHPUnit runs (APP_ENV=testing) MUST NOT read it.

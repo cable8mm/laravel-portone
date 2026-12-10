@@ -18,7 +18,7 @@ use Workbench\App\Http\Middleware\TrustLoopbackProxies;
 $controller = app_path('Http/Controllers/PortOneCheckoutController.php');
 $routes = base_path('routes/portone.php');
 
-// Trust loopback forwarding headers (ngrok, LAN relays) so generated URLs
+// Trust loopback forwarding headers (cloudflared, LAN relays) so generated URLs
 // follow the proxy scheme. Direct local requests stay untouched.
 Route::middleware(TrustLoopbackProxies::class)->group(function () use ($controller, $routes): void {
     if (is_file($controller) && is_file($routes)) {

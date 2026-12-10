@@ -655,10 +655,10 @@
 - [ ] T-057 Observe subscription billing, retry, and end
   - Satisfies: PRODUCT_SPEC.md External Systems "PortOne V2 subscriptions" U1, U2, U3, U4, U5, U7, U12
   - Depends on: cable8mm/portone-php v0.10.0
-  - Blocked by: an ISSUED billing key on the KCP test channel, issued through the browser (human step), and the ngrok webhook URL registered for webhook version 2024-04-25 (human step)
+  - Blocked by: none (cloudflared tunnel webhook URL registered for webhook version 2024-04-25 on 2026-12-10)
   - External boundary: yes (verification task)
   - Acceptance criteria:
-    - A probe in probes/<date>-subscription-billing/ creates a subscription customer, a RECURRING product, and a subscription through cable8mm/portone-php against the live PortOne test environment, and receives every webhook through ngrok.
+    - A probe in probes/<date>-subscription-billing/ issues a billing key on the KCP test channel from the PORTONE_E2E_CARD_* test card, creates a subscription customer, a RECURRING product, and a subscription through cable8mm/portone-php against the live PortOne test environment, and receives every webhook through the cloudflared tunnel.
     - Recorded observations: the webhooks of a paid first invoice, and whether a Transaction webhook is also sent and getPayment reports invoice.payment.paymentId (U1).
     - Recorded observations: the subscription status, nextBillingAt, invoice status, and webhooks after a failed invoice payment, after retrySubscriptionInvoice succeeds, and after it fails (U2, U3, U7).
     - Recorded observations: the webhooks, endReason, and invoices when endDate is reached (U4), and the result of createSubscription when the first invoice fails (U5).
@@ -719,7 +719,7 @@
     - Customer.PaymentMethodRevoked, Subscription, and Invoice webhooks change records only by FR-175 to FR-178; a repeated webhook-id changes nothing.
     - Invoice.Paid creates and completes one Payment record with for_subscription true; three failures and retries follow EL-058, and the next failure cancels at PortOne and expires the record.
     - EL-075 refuses the subscription_billing_key of a Billable model with an INCOMPLETE, ACTIVE, PAST_DUE, or PAUSED subscription.
-    - Live: a paid invoice and a failed invoice of a Package subscription arrive through ngrok and produce the recorded records and events; EL-085 retries the failed invoice once.
+    - Live: a paid invoice and a failed invoice of a Package subscription arrive through the cloudflared tunnel and produce the recorded records and events; EL-085 retries the failed invoice once.
     - Unit tests and static checks pass.
 
 - [ ] T-063 Subscription changes and coupons

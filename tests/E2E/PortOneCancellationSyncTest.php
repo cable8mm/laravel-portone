@@ -12,7 +12,7 @@ use Laravel\Dusk\Browser;
 use Workbench\Database\Factories\UserFactory;
 
 /**
- * T-034: refunds made in the PortOne console reach the Workbench app as webhooks through ngrok, and
+ * T-034: refunds made in the PortOne console reach the Workbench app as webhooks through the cloudflared tunnel, and
  * the Package syncs the Payment record before the typed event is dispatched.
  */
 class PortOneCancellationSyncTest extends TestCase
@@ -38,7 +38,7 @@ class PortOneCancellationSyncTest extends TestCase
 
         if ($publicUrl === '') {
             $this->markTestSkipped(
-                'Set PORTONE_WEBHOOK_PUBLIC_URL to the ngrok URL of the webhook route ('
+                'Set PORTONE_WEBHOOK_PUBLIC_URL to the cloudflared tunnel URL of the webhook route ('
                 .static::applicationBaseUrl().route('portone.webhook', absolute: false).').',
             );
         }
