@@ -1,0 +1,2803 @@
+{
+    "task": "T-057",
+    "ids": {
+        "product": "t057-product-8d5d0117",
+        "c1": "t057-c1-8d5d0117",
+        "s1": "t057-s1-8d5d0117",
+        "c2": "t057-c2-8d5d0117",
+        "s2": "t057-s2-8d5d0117",
+        "c3": "t057-c3-8d5d0117",
+        "s3": "t057-s3-8d5d0117",
+        "c4": "t057-c4-8d5d0117",
+        "s4": "t057-s4-8d5d0117"
+    },
+    "runStartedAt": "2026-12-10T07:13:00Z",
+    "runFinishedAt": "2026-12-10T07:16:11Z",
+    "checkFinishedAt": "2026-12-10T16:31:00Z",
+    "steps": [
+        {
+            "scenario": "setup",
+            "step": "issueBillingKey K1",
+            "at": "2026-12-10T07:13:00Z",
+            "status": "success",
+            "response": {
+                "billingKeyInfo": {
+                    "billingKey": "[REDACTED]",
+                    "channels": [
+                        {
+                            "type": "TEST",
+                            "id": "channel-id-aa554b8e-0d27-4874-baed-d514962fcc13",
+                            "key": "channel-key-bd036437-f816-4652-a791-2965b513b6e7",
+                            "name": "wifinote-net-test",
+                            "pgProvider": "KCP_V2",
+                            "pgMerchantId": "A52Q7"
+                        }
+                    ],
+                    "issuedAt": "2026-12-10T07:13:00.885759108Z"
+                }
+            }
+        },
+        {
+            "scenario": "setup",
+            "step": "createSubscriptionCustomer C1",
+            "at": "2026-12-10T07:13:00Z",
+            "status": "success",
+            "response": {
+                "customer": {
+                    "id": "t057-c1-8d5d0117",
+                    "name": "T-057 probe C1",
+                    "status": "ACTIVE",
+                    "billingKey": "[REDACTED]",
+                    "billingKeyMethod": "CARD",
+                    "card": {
+                        "issuerName": "현대카드",
+                        "number": "[REDACTED]"
+                    },
+                    "isTest": true,
+                    "metadata": [],
+                    "createdAt": "2026-12-10T07:13:01.150588Z",
+                    "updatedAt": "2026-12-10T07:13:01.150588Z"
+                }
+            }
+        },
+        {
+            "scenario": "setup",
+            "step": "createSubscriptionProduct",
+            "at": "2026-12-10T07:13:01Z",
+            "status": "success",
+            "response": {
+                "product": {
+                    "id": "t057-product-8d5d0117",
+                    "name": "T-057 probe product",
+                    "pricingType": "RECURRING",
+                    "interval": {
+                        "unit": "MONTH",
+                        "count": 1
+                    },
+                    "amount": 1000,
+                    "currency": "KRW",
+                    "billingPaused": false,
+                    "archived": false,
+                    "metadata": [],
+                    "createdAt": "2026-12-10T07:13:01.71859Z",
+                    "updatedAt": "2026-12-10T07:13:01.71859Z"
+                }
+            }
+        },
+        {
+            "scenario": "U1",
+            "step": "createSubscription S1",
+            "at": "2026-12-10T07:13:01Z",
+            "status": "success",
+            "response": {
+                "subscription": {
+                    "id": "t057-s1-8d5d0117",
+                    "customerId": "t057-c1-8d5d0117",
+                    "items": [
+                        {
+                            "productId": "t057-product-8d5d0117",
+                            "quantity": 1
+                        }
+                    ],
+                    "interval": {
+                        "unit": "MONTH",
+                        "count": 1
+                    },
+                    "billStartDate": "2026-12-10",
+                    "anchorDate": "2026-12-10",
+                    "anchorTime": "16:13",
+                    "lastBilledAt": "2026-12-10T07:13:01.937771Z",
+                    "nextBillingAt": "2027-01-10T07:13:00Z",
+                    "discounts": [],
+                    "sendInvoiceEmail": false,
+                    "status": "ACTIVE",
+                    "metadata": [],
+                    "paymentOptions": [],
+                    "isTest": true,
+                    "createdAt": "2026-12-10T07:13:01.859303Z",
+                    "updatedAt": "2026-12-10T07:13:02.374911Z"
+                },
+                "firstInvoice": {
+                    "id": "inv-01a25ecc-5ff1-734c-a5ed-91ffef608018",
+                    "subscriptionId": "t057-s1-8d5d0117",
+                    "customerId": "t057-c1-8d5d0117",
+                    "sequence": 1,
+                    "regenerationSeq": 0,
+                    "status": "PAID",
+                    "source": "AUTO",
+                    "billingAt": "2026-12-10T07:13:00Z",
+                    "items": [
+                        {
+                            "productId": "t057-product-8d5d0117",
+                            "name": "T-057 probe product",
+                            "unitPrice": 1000,
+                            "quantity": 1,
+                            "amount": 1000
+                        }
+                    ],
+                    "discounts": [],
+                    "currency": "KRW",
+                    "supplyAmount": 909,
+                    "vatAmount": 91,
+                    "totalAmount": 1000,
+                    "method": "CARD_BILLING",
+                    "payment": {
+                        "paymentId": "01a25ecc5ff1734ca5ed91ffef608018",
+                        "billingKey": "[REDACTED]",
+                        "attemptCount": 1,
+                        "lastAttemptedAt": "2026-12-10T07:13:02.324437962Z",
+                        "refunds": []
+                    },
+                    "isTest": true,
+                    "paidAt": "2026-12-10T07:13:02.324437962Z",
+                    "createdAt": "2026-12-10T07:13:01.937770614Z",
+                    "updatedAt": "2026-12-10T07:13:02.349297Z"
+                }
+            }
+        },
+        {
+            "scenario": "U1",
+            "step": "getSubscription S1",
+            "at": "2026-12-10T07:13:14Z",
+            "status": "success",
+            "response": {
+                "subscription": {
+                    "id": "t057-s1-8d5d0117",
+                    "customerId": "t057-c1-8d5d0117",
+                    "items": [
+                        {
+                            "productId": "t057-product-8d5d0117",
+                            "quantity": 1
+                        }
+                    ],
+                    "interval": {
+                        "unit": "MONTH",
+                        "count": 1
+                    },
+                    "billStartDate": "2026-12-10",
+                    "anchorDate": "2026-12-10",
+                    "anchorTime": "16:13",
+                    "lastBilledAt": "2026-12-10T07:13:01.937771Z",
+                    "nextBillingAt": "2027-01-10T07:13:00Z",
+                    "discounts": [],
+                    "sendInvoiceEmail": false,
+                    "status": "ACTIVE",
+                    "metadata": [],
+                    "paymentOptions": [],
+                    "isTest": true,
+                    "createdAt": "2026-12-10T07:13:01.859303Z",
+                    "updatedAt": "2026-12-10T07:13:02.374911Z"
+                }
+            }
+        },
+        {
+            "scenario": "U1",
+            "step": "getSubscriptionInvoice first",
+            "at": "2026-12-10T07:13:14Z",
+            "status": "success",
+            "response": {
+                "invoice": {
+                    "id": "inv-01a25ecc-5ff1-734c-a5ed-91ffef608018",
+                    "subscriptionId": "t057-s1-8d5d0117",
+                    "customerId": "t057-c1-8d5d0117",
+                    "sequence": 1,
+                    "regenerationSeq": 0,
+                    "status": "PAID",
+                    "source": "AUTO",
+                    "billingAt": "2026-12-10T07:13:00Z",
+                    "items": [
+                        {
+                            "productId": "t057-product-8d5d0117",
+                            "name": "T-057 probe product",
+                            "unitPrice": 1000,
+                            "quantity": 1,
+                            "amount": 1000
+                        }
+                    ],
+                    "discounts": [],
+                    "currency": "KRW",
+                    "supplyAmount": 909,
+                    "vatAmount": 91,
+                    "totalAmount": 1000,
+                    "method": "CARD_BILLING",
+                    "payment": {
+                        "paymentId": "01a25ecc5ff1734ca5ed91ffef608018",
+                        "billingKey": "[REDACTED]",
+                        "attemptCount": 1,
+                        "lastAttemptedAt": "2026-12-10T07:13:02.324438Z",
+                        "refunds": []
+                    },
+                    "isTest": true,
+                    "customerName": "T-057 probe C1",
+                    "paidAt": "2026-12-10T07:13:02.324438Z",
+                    "createdAt": "2026-12-10T07:13:01.937771Z",
+                    "updatedAt": "2026-12-10T07:13:02.349297Z"
+                },
+                "events": [
+                    {
+                        "id": "invevt-01a25ecc-6191-7720-9630-3e6ffbdb40b6",
+                        "occurredAt": "2026-12-10T07:13:02.324438Z",
+                        "detail": {
+                            "type": "PAYMENT_SUCCEEDED",
+                            "attempt": {
+                                "sequence": 1,
+                                "trigger": "ISSUE",
+                                "method": "CARD_BILLING",
+                                "txId": "01a25ecc-6042-9b88-f7ba-c3021ce25e5a",
+                                "pgTxId": "26974088286738"
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "scenario": "U1",
+            "step": "getPayment first invoice payment",
+            "at": "2026-12-10T07:13:14Z",
+            "status": "success",
+            "response": {
+                "status": "PAID",
+                "id": "01a25ecc5ff1734ca5ed91ffef608018",
+                "transactionId": "01a25ecc-6042-9b88-f7ba-c3021ce25e5a",
+                "merchantId": "merchant-6761d14e-1125-4524-9682-c541fc9175f5",
+                "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e",
+                "method": {
+                    "type": "PaymentMethodCard",
+                    "card": {
+                        "publisher": "HYUNDAI_CARD",
+                        "issuer": "HYUNDAI_CARD",
+                        "brand": "AMEX",
+                        "type": "CREDIT",
+                        "ownerType": "PERSONAL",
+                        "bin": "[REDACTED]",
+                        "name": "현대카드",
+                        "number": "[REDACTED]"
+                    },
+                    "approvalNumber": "[REDACTED]",
+                    "installment": {
+                        "month": 0,
+                        "isInterestFree": false
+                    }
+                },
+                "channel": {
+                    "type": "TEST",
+                    "id": "channel-id-aa554b8e-0d27-4874-baed-d514962fcc13",
+                    "key": "channel-key-bd036437-f816-4652-a791-2965b513b6e7",
+                    "name": "wifinote-net-test",
+                    "pgProvider": "KCP_V2",
+                    "pgMerchantId": "A52Q7"
+                },
+                "version": "V2",
+                "billingKey": "[REDACTED]",
+                "requestedAt": "2026-12-10T07:13:02.025813719Z",
+                "updatedAt": "2026-12-10T07:13:02.324437962Z",
+                "statusChangedAt": "2026-12-10T07:13:02.025813719Z",
+                "orderName": "T-057 probe product",
+                "amount": {
+                    "total": 1000,
+                    "taxFree": 0,
+                    "vat": 91,
+                    "supply": 909,
+                    "discount": 0,
+                    "paid": 1000,
+                    "cancelled": 0,
+                    "cancelledTaxFree": 0
+                },
+                "currency": "KRW",
+                "customer": {
+                    "id": "port-customer-id-01a25ecc-5ac2-12fa-d9f0-277e839962b4",
+                    "name": "T-057 probe C1"
+                },
+                "origin": {
+                    "platformType": "API",
+                    "ipAddress": "0.0.0.0"
+                },
+                "promotionId": "",
+                "isCulturalExpense": false,
+                "products": [
+                    {
+                        "id": "t057-product-8d5d0117",
+                        "name": "T-057 probe product",
+                        "amount": 1000,
+                        "quantity": 1
+                    }
+                ],
+                "paidAt": "2026-12-10T07:13:02Z",
+                "pgTxId": "26974088286738",
+                "pgResponse": "[REDACTED]",
+                "receiptUrl": "https://testpartner.kcp.co.kr/bill/card?cmd=card_bill&tno=26974088286738&order_no=01a25ecc5ff1734ca5ed91ffef608018&trade_mony=1000",
+                "disputes": []
+            }
+        },
+        {
+            "scenario": "U2",
+            "step": "chargeTestSubscription S1 simulateFailure",
+            "at": "2026-12-10T07:13:14Z",
+            "status": "success",
+            "response": {
+                "subscription": {
+                    "id": "t057-s1-8d5d0117",
+                    "customerId": "t057-c1-8d5d0117",
+                    "items": [
+                        {
+                            "productId": "t057-product-8d5d0117",
+                            "quantity": 1
+                        }
+                    ],
+                    "interval": {
+                        "unit": "MONTH",
+                        "count": 1
+                    },
+                    "billStartDate": "2026-12-10",
+                    "anchorDate": "2026-12-10",
+                    "anchorTime": "16:13",
+                    "lastBilledAt": "2026-12-10T07:13:15.074346Z",
+                    "nextBillingAt": "2027-02-10T07:13:00Z",
+                    "discounts": [],
+                    "sendInvoiceEmail": false,
+                    "status": "ACTIVE",
+                    "metadata": [],
+                    "paymentOptions": [],
+                    "isTest": true,
+                    "createdAt": "2026-12-10T07:13:01.859303Z",
+                    "updatedAt": "2026-12-10T07:13:15.069103Z"
+                },
+                "invoice": {
+                    "id": "inv-01a25ecc-9342-762c-ad62-941f4c3b06dd",
+                    "subscriptionId": "t057-s1-8d5d0117",
+                    "customerId": "t057-c1-8d5d0117",
+                    "sequence": 2,
+                    "regenerationSeq": 0,
+                    "status": "FAILED",
+                    "source": "AUTO",
+                    "billingAt": "2027-01-10T07:13:00Z",
+                    "items": [
+                        {
+                            "productId": "t057-product-8d5d0117",
+                            "name": "T-057 probe product",
+                            "unitPrice": 1000,
+                            "quantity": 1,
+                            "amount": 1000
+                        }
+                    ],
+                    "discounts": [],
+                    "currency": "KRW",
+                    "supplyAmount": 909,
+                    "vatAmount": 91,
+                    "totalAmount": 1000,
+                    "method": "CARD_BILLING",
+                    "payment": {
+                        "paymentId": "01a25ecc9342762cad62941f4c3b06dd",
+                        "billingKey": "[REDACTED]",
+                        "failure": {
+                            "type": "PG_PROVIDER",
+                            "pgCode": "LOOP_TEST_FAILURE",
+                            "pgMessage": "테스트 청구 실패",
+                            "reason": "OTHER"
+                        },
+                        "attemptCount": 1,
+                        "lastAttemptedAt": "2026-12-10T07:13:15.085681826Z",
+                        "refunds": []
+                    },
+                    "isTest": true,
+                    "createdAt": "2026-12-10T07:13:15.074346171Z",
+                    "updatedAt": "2026-12-10T07:13:15.08539Z"
+                }
+            }
+        },
+        {
+            "scenario": "U2",
+            "step": "getSubscription S1 after failure",
+            "at": "2026-12-10T07:13:17Z",
+            "status": "success",
+            "response": {
+                "subscription": {
+                    "id": "t057-s1-8d5d0117",
+                    "customerId": "t057-c1-8d5d0117",
+                    "items": [
+                        {
+                            "productId": "t057-product-8d5d0117",
+                            "quantity": 1
+                        }
+                    ],
+                    "interval": {
+                        "unit": "MONTH",
+                        "count": 1
+                    },
+                    "billStartDate": "2026-12-10",
+                    "anchorDate": "2026-12-10",
+                    "anchorTime": "16:13",
+                    "lastBilledAt": "2026-12-10T07:13:15.074346Z",
+                    "nextBillingAt": "2027-02-10T07:13:00Z",
+                    "discounts": [],
+                    "sendInvoiceEmail": false,
+                    "status": "ACTIVE",
+                    "metadata": [],
+                    "paymentOptions": [],
+                    "isTest": true,
+                    "createdAt": "2026-12-10T07:13:01.859303Z",
+                    "updatedAt": "2026-12-10T07:13:15.069103Z"
+                }
+            }
+        },
+        {
+            "scenario": "U2",
+            "step": "getSubscriptionInvoice F1",
+            "at": "2026-12-10T07:13:17Z",
+            "status": "success",
+            "response": {
+                "invoice": {
+                    "id": "inv-01a25ecc-9342-762c-ad62-941f4c3b06dd",
+                    "subscriptionId": "t057-s1-8d5d0117",
+                    "customerId": "t057-c1-8d5d0117",
+                    "sequence": 2,
+                    "regenerationSeq": 0,
+                    "status": "FAILED",
+                    "source": "AUTO",
+                    "billingAt": "2027-01-10T07:13:00Z",
+                    "items": [
+                        {
+                            "productId": "t057-product-8d5d0117",
+                            "name": "T-057 probe product",
+                            "unitPrice": 1000,
+                            "quantity": 1,
+                            "amount": 1000
+                        }
+                    ],
+                    "discounts": [],
+                    "currency": "KRW",
+                    "supplyAmount": 909,
+                    "vatAmount": 91,
+                    "totalAmount": 1000,
+                    "method": "CARD_BILLING",
+                    "payment": {
+                        "paymentId": "01a25ecc9342762cad62941f4c3b06dd",
+                        "billingKey": "[REDACTED]",
+                        "failure": {
+                            "type": "PG_PROVIDER",
+                            "pgCode": "LOOP_TEST_FAILURE",
+                            "pgMessage": "테스트 청구 실패",
+                            "reason": "OTHER"
+                        },
+                        "attemptCount": 1,
+                        "lastAttemptedAt": "2026-12-10T07:13:15.085682Z",
+                        "refunds": []
+                    },
+                    "isTest": true,
+                    "customerName": "T-057 probe C1",
+                    "createdAt": "2026-12-10T07:13:15.074346Z",
+                    "updatedAt": "2026-12-10T07:13:15.08539Z"
+                },
+                "events": [
+                    {
+                        "id": "invevt-01a25ecc-934f-75a1-8b3c-05905cc3a174",
+                        "occurredAt": "2026-12-10T07:13:15.085682Z",
+                        "detail": {
+                            "type": "PAYMENT_FAILED",
+                            "attempt": {
+                                "sequence": 1,
+                                "trigger": "ISSUE",
+                                "method": "CARD_BILLING"
+                            },
+                            "failure": {
+                                "type": "PG_PROVIDER",
+                                "pgCode": "LOOP_TEST_FAILURE",
+                                "pgMessage": "테스트 청구 실패",
+                                "reason": "OTHER"
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "scenario": "U7",
+            "step": "getSubscriptionInvoices S1 default page",
+            "at": "2026-12-10T07:13:17Z",
+            "status": "success",
+            "response": {
+                "items": [
+                    {
+                        "id": "inv-01a25ecc-5ff1-734c-a5ed-91ffef608018",
+                        "subscriptionId": "t057-s1-8d5d0117",
+                        "customerId": "t057-c1-8d5d0117",
+                        "sequence": 1,
+                        "regenerationSeq": 0,
+                        "status": "PAID",
+                        "source": "AUTO",
+                        "billingAt": "2026-12-10T07:13:00Z",
+                        "items": [
+                            {
+                                "productId": "t057-product-8d5d0117",
+                                "name": "T-057 probe product",
+                                "unitPrice": 1000,
+                                "quantity": 1,
+                                "amount": 1000
+                            }
+                        ],
+                        "discounts": [],
+                        "currency": "KRW",
+                        "supplyAmount": 909,
+                        "vatAmount": 91,
+                        "totalAmount": 1000,
+                        "method": "CARD_BILLING",
+                        "payment": {
+                            "paymentId": "01a25ecc5ff1734ca5ed91ffef608018",
+                            "billingKey": "[REDACTED]",
+                            "attemptCount": 1,
+                            "lastAttemptedAt": "2026-12-10T07:13:02.324438Z",
+                            "refunds": []
+                        },
+                        "isTest": true,
+                        "paidAt": "2026-12-10T07:13:02.324438Z",
+                        "createdAt": "2026-12-10T07:13:01.937771Z",
+                        "updatedAt": "2026-12-10T07:13:02.349297Z"
+                    }
+                ],
+                "page": {
+                    "number": 0,
+                    "size": 20,
+                    "totalCount": 1
+                }
+            }
+        },
+        {
+            "scenario": "U7",
+            "step": "getSubscriptionInvoicesAll statuses FAILED",
+            "at": "2026-12-10T07:13:17Z",
+            "status": "success",
+            "response": {
+                "items": [],
+                "page": {
+                    "number": 0,
+                    "size": 20,
+                    "totalCount": 0
+                }
+            }
+        },
+        {
+            "scenario": "U7",
+            "step": "getSubscriptionCustomerInvoices C1",
+            "at": "2026-12-10T07:13:17Z",
+            "status": "success",
+            "response": {
+                "items": [
+                    {
+                        "id": "inv-01a25ecc-5ff1-734c-a5ed-91ffef608018",
+                        "subscriptionId": "t057-s1-8d5d0117",
+                        "customerId": "t057-c1-8d5d0117",
+                        "sequence": 1,
+                        "regenerationSeq": 0,
+                        "status": "PAID",
+                        "source": "AUTO",
+                        "billingAt": "2026-12-10T07:13:00Z",
+                        "items": [
+                            {
+                                "productId": "t057-product-8d5d0117",
+                                "name": "T-057 probe product",
+                                "unitPrice": 1000,
+                                "quantity": 1,
+                                "amount": 1000
+                            }
+                        ],
+                        "discounts": [],
+                        "currency": "KRW",
+                        "supplyAmount": 909,
+                        "vatAmount": 91,
+                        "totalAmount": 1000,
+                        "method": "CARD_BILLING",
+                        "payment": {
+                            "paymentId": "01a25ecc5ff1734ca5ed91ffef608018",
+                            "billingKey": "[REDACTED]",
+                            "attemptCount": 1,
+                            "lastAttemptedAt": "2026-12-10T07:13:02.324438Z",
+                            "refunds": []
+                        },
+                        "isTest": true,
+                        "paidAt": "2026-12-10T07:13:02.324438Z",
+                        "createdAt": "2026-12-10T07:13:01.937771Z",
+                        "updatedAt": "2026-12-10T07:13:02.349297Z"
+                    }
+                ],
+                "page": {
+                    "number": 0,
+                    "size": 20,
+                    "totalCount": 1
+                }
+            }
+        },
+        {
+            "scenario": "U3",
+            "step": "retrySubscriptionInvoice F1",
+            "at": "2026-12-10T07:13:17Z",
+            "status": "success",
+            "response": {
+                "invoice": {
+                    "id": "inv-01a25ecc-9342-762c-ad62-941f4c3b06dd",
+                    "subscriptionId": "t057-s1-8d5d0117",
+                    "customerId": "t057-c1-8d5d0117",
+                    "sequence": 2,
+                    "regenerationSeq": 0,
+                    "status": "PAID",
+                    "source": "AUTO",
+                    "billingAt": "2027-01-10T07:13:00Z",
+                    "items": [
+                        {
+                            "productId": "t057-product-8d5d0117",
+                            "name": "T-057 probe product",
+                            "unitPrice": 1000,
+                            "quantity": 1,
+                            "amount": 1000
+                        }
+                    ],
+                    "discounts": [],
+                    "currency": "KRW",
+                    "supplyAmount": 909,
+                    "vatAmount": 91,
+                    "totalAmount": 1000,
+                    "method": "CARD_BILLING",
+                    "payment": {
+                        "paymentId": "01a25ecc9342762cad62941f4c3b06dd",
+                        "billingKey": "[REDACTED]",
+                        "attemptCount": 2,
+                        "lastAttemptedAt": "2026-12-10T07:13:18.264042617Z",
+                        "refunds": []
+                    },
+                    "isTest": true,
+                    "paidAt": "2026-12-10T07:13:18.264042617Z",
+                    "createdAt": "2026-12-10T07:13:15.074346Z",
+                    "updatedAt": "2026-12-10T07:13:18.287834Z"
+                }
+            }
+        },
+        {
+            "scenario": "U3",
+            "step": "getSubscriptionInvoice F1 after retry",
+            "at": "2026-12-10T07:13:30Z",
+            "status": "success",
+            "response": {
+                "invoice": {
+                    "id": "inv-01a25ecc-9342-762c-ad62-941f4c3b06dd",
+                    "subscriptionId": "t057-s1-8d5d0117",
+                    "customerId": "t057-c1-8d5d0117",
+                    "sequence": 2,
+                    "regenerationSeq": 0,
+                    "status": "PAID",
+                    "source": "AUTO",
+                    "billingAt": "2027-01-10T07:13:00Z",
+                    "items": [
+                        {
+                            "productId": "t057-product-8d5d0117",
+                            "name": "T-057 probe product",
+                            "unitPrice": 1000,
+                            "quantity": 1,
+                            "amount": 1000
+                        }
+                    ],
+                    "discounts": [],
+                    "currency": "KRW",
+                    "supplyAmount": 909,
+                    "vatAmount": 91,
+                    "totalAmount": 1000,
+                    "method": "CARD_BILLING",
+                    "payment": {
+                        "paymentId": "01a25ecc9342762cad62941f4c3b06dd",
+                        "billingKey": "[REDACTED]",
+                        "attemptCount": 2,
+                        "lastAttemptedAt": "2026-12-10T07:13:18.264043Z",
+                        "refunds": []
+                    },
+                    "isTest": true,
+                    "customerName": "T-057 probe C1",
+                    "paidAt": "2026-12-10T07:13:18.264043Z",
+                    "createdAt": "2026-12-10T07:13:15.074346Z",
+                    "updatedAt": "2026-12-10T07:13:18.287834Z"
+                },
+                "events": [
+                    {
+                        "id": "invevt-01a25ecc-934f-75a1-8b3c-05905cc3a174",
+                        "occurredAt": "2026-12-10T07:13:15.085682Z",
+                        "detail": {
+                            "type": "PAYMENT_FAILED",
+                            "attempt": {
+                                "sequence": 1,
+                                "trigger": "ISSUE",
+                                "method": "CARD_BILLING"
+                            },
+                            "failure": {
+                                "type": "PG_PROVIDER",
+                                "pgCode": "LOOP_TEST_FAILURE",
+                                "pgMessage": "테스트 청구 실패",
+                                "reason": "OTHER"
+                            }
+                        }
+                    },
+                    {
+                        "id": "invevt-01a25ecc-9fd2-70e5-b283-1ab2dcaaf277",
+                        "occurredAt": "2026-12-10T07:13:18.264043Z",
+                        "detail": {
+                            "type": "PAYMENT_SUCCEEDED",
+                            "attempt": {
+                                "sequence": 2,
+                                "trigger": "RETRY",
+                                "method": "CARD_BILLING",
+                                "txId": "01a25ecc-9ea1-020a-f749-1158efca265f",
+                                "pgTxId": "26974088286747"
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "scenario": "U3",
+            "step": "getSubscription S1 after retry",
+            "at": "2026-12-10T07:13:30Z",
+            "status": "success",
+            "response": {
+                "subscription": {
+                    "id": "t057-s1-8d5d0117",
+                    "customerId": "t057-c1-8d5d0117",
+                    "items": [
+                        {
+                            "productId": "t057-product-8d5d0117",
+                            "quantity": 1
+                        }
+                    ],
+                    "interval": {
+                        "unit": "MONTH",
+                        "count": 1
+                    },
+                    "billStartDate": "2026-12-10",
+                    "anchorDate": "2026-12-10",
+                    "anchorTime": "16:13",
+                    "lastBilledAt": "2026-12-10T07:13:15.074346Z",
+                    "nextBillingAt": "2027-02-10T07:13:00Z",
+                    "discounts": [],
+                    "sendInvoiceEmail": false,
+                    "status": "ACTIVE",
+                    "metadata": [],
+                    "paymentOptions": [],
+                    "isTest": true,
+                    "createdAt": "2026-12-10T07:13:01.859303Z",
+                    "updatedAt": "2026-12-10T07:13:15.069103Z"
+                }
+            }
+        },
+        {
+            "scenario": "U3",
+            "step": "getPayment F1 payment",
+            "at": "2026-12-10T07:13:30Z",
+            "status": "success",
+            "response": {
+                "status": "PAID",
+                "id": "01a25ecc9342762cad62941f4c3b06dd",
+                "transactionId": "01a25ecc-9ea1-020a-f749-1158efca265f",
+                "merchantId": "merchant-6761d14e-1125-4524-9682-c541fc9175f5",
+                "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e",
+                "method": {
+                    "type": "PaymentMethodCard",
+                    "card": {
+                        "publisher": "HYUNDAI_CARD",
+                        "issuer": "HYUNDAI_CARD",
+                        "brand": "AMEX",
+                        "type": "CREDIT",
+                        "ownerType": "PERSONAL",
+                        "bin": "[REDACTED]",
+                        "name": "현대카드",
+                        "number": "[REDACTED]"
+                    },
+                    "approvalNumber": "[REDACTED]",
+                    "installment": {
+                        "month": 0,
+                        "isInterestFree": false
+                    }
+                },
+                "channel": {
+                    "type": "TEST",
+                    "id": "channel-id-aa554b8e-0d27-4874-baed-d514962fcc13",
+                    "key": "channel-key-bd036437-f816-4652-a791-2965b513b6e7",
+                    "name": "wifinote-net-test",
+                    "pgProvider": "KCP_V2",
+                    "pgMerchantId": "A52Q7"
+                },
+                "version": "V2",
+                "billingKey": "[REDACTED]",
+                "requestedAt": "2026-12-10T07:13:17.992763787Z",
+                "updatedAt": "2026-12-10T07:13:18.264042617Z",
+                "statusChangedAt": "2026-12-10T07:13:18Z",
+                "orderName": "T-057 probe product",
+                "amount": {
+                    "total": 1000,
+                    "taxFree": 0,
+                    "vat": 91,
+                    "supply": 909,
+                    "discount": 0,
+                    "paid": 1000,
+                    "cancelled": 0,
+                    "cancelledTaxFree": 0
+                },
+                "currency": "KRW",
+                "customer": {
+                    "id": "port-customer-id-01a25ecc-5ac2-12fa-d9f0-277e839962b4",
+                    "name": "T-057 probe C1"
+                },
+                "origin": {
+                    "platformType": "API",
+                    "ipAddress": "0.0.0.0"
+                },
+                "promotionId": "",
+                "isCulturalExpense": false,
+                "products": [
+                    {
+                        "id": "t057-product-8d5d0117",
+                        "name": "T-057 probe product",
+                        "amount": 1000,
+                        "quantity": 1
+                    }
+                ],
+                "paidAt": "2026-12-10T07:13:18Z",
+                "pgTxId": "26974088286747",
+                "pgResponse": "[REDACTED]",
+                "receiptUrl": "https://testpartner.kcp.co.kr/bill/card?cmd=card_bill&tno=26974088286747&order_no=01a25ecc9342762cad62941f4c3b06dd&trade_mony=1000",
+                "disputes": []
+            }
+        },
+        {
+            "scenario": "U12",
+            "step": "chargeTestSubscription S1 simulateFailure (F2)",
+            "at": "2026-12-10T07:13:30Z",
+            "status": "success",
+            "response": {
+                "subscription": {
+                    "id": "t057-s1-8d5d0117",
+                    "customerId": "t057-c1-8d5d0117",
+                    "items": [
+                        {
+                            "productId": "t057-product-8d5d0117",
+                            "quantity": 1
+                        }
+                    ],
+                    "interval": {
+                        "unit": "MONTH",
+                        "count": 1
+                    },
+                    "billStartDate": "2026-12-10",
+                    "anchorDate": "2026-12-10",
+                    "anchorTime": "16:13",
+                    "lastBilledAt": "2026-12-10T07:13:30.802647Z",
+                    "nextBillingAt": "2027-03-10T07:13:00Z",
+                    "discounts": [],
+                    "sendInvoiceEmail": false,
+                    "status": "ACTIVE",
+                    "metadata": [],
+                    "paymentOptions": [],
+                    "isTest": true,
+                    "createdAt": "2026-12-10T07:13:01.859303Z",
+                    "updatedAt": "2026-12-10T07:13:30.793452Z"
+                },
+                "invoice": {
+                    "id": "inv-01a25ecc-d0b2-7506-8c6a-72a2c5676f8c",
+                    "subscriptionId": "t057-s1-8d5d0117",
+                    "customerId": "t057-c1-8d5d0117",
+                    "sequence": 3,
+                    "regenerationSeq": 0,
+                    "status": "FAILED",
+                    "source": "AUTO",
+                    "billingAt": "2027-02-10T07:13:00Z",
+                    "items": [
+                        {
+                            "productId": "t057-product-8d5d0117",
+                            "name": "T-057 probe product",
+                            "unitPrice": 1000,
+                            "quantity": 1,
+                            "amount": 1000
+                        }
+                    ],
+                    "discounts": [],
+                    "currency": "KRW",
+                    "supplyAmount": 909,
+                    "vatAmount": 91,
+                    "totalAmount": 1000,
+                    "method": "CARD_BILLING",
+                    "payment": {
+                        "paymentId": "01a25eccd0b275068c6a72a2c5676f8c",
+                        "billingKey": "[REDACTED]",
+                        "failure": {
+                            "type": "PG_PROVIDER",
+                            "pgCode": "LOOP_TEST_FAILURE",
+                            "pgMessage": "테스트 청구 실패",
+                            "reason": "OTHER"
+                        },
+                        "attemptCount": 1,
+                        "lastAttemptedAt": "2026-12-10T07:13:30.818099657Z",
+                        "refunds": []
+                    },
+                    "isTest": true,
+                    "createdAt": "2026-12-10T07:13:30.802646698Z",
+                    "updatedAt": "2026-12-10T07:13:30.817308Z"
+                }
+            }
+        },
+        {
+            "scenario": "U12",
+            "step": "cancelSubscriptionInvoice F2",
+            "at": "2026-12-10T07:13:32Z",
+            "status": "success",
+            "response": {
+                "invoice": {
+                    "id": "inv-01a25ecc-d0b2-7506-8c6a-72a2c5676f8c",
+                    "subscriptionId": "t057-s1-8d5d0117",
+                    "customerId": "t057-c1-8d5d0117",
+                    "sequence": 3,
+                    "regenerationSeq": 0,
+                    "status": "CANCELED",
+                    "source": "AUTO",
+                    "billingAt": "2027-02-10T07:13:00Z",
+                    "items": [
+                        {
+                            "productId": "t057-product-8d5d0117",
+                            "name": "T-057 probe product",
+                            "unitPrice": 1000,
+                            "quantity": 1,
+                            "amount": 1000
+                        }
+                    ],
+                    "discounts": [],
+                    "currency": "KRW",
+                    "supplyAmount": 909,
+                    "vatAmount": 91,
+                    "totalAmount": 1000,
+                    "method": "CARD_BILLING",
+                    "payment": {
+                        "paymentId": "01a25eccd0b275068c6a72a2c5676f8c",
+                        "billingKey": "[REDACTED]",
+                        "failure": {
+                            "type": "PG_PROVIDER",
+                            "pgCode": "LOOP_TEST_FAILURE",
+                            "pgMessage": "테스트 청구 실패",
+                            "reason": "OTHER"
+                        },
+                        "attemptCount": 1,
+                        "lastAttemptedAt": "2026-12-10T07:13:30.8181Z",
+                        "refunds": []
+                    },
+                    "isTest": true,
+                    "canceledAt": "2026-12-10T07:13:32.978023071Z",
+                    "createdAt": "2026-12-10T07:13:30.802647Z",
+                    "updatedAt": "2026-12-10T07:13:32.974281Z"
+                }
+            }
+        },
+        {
+            "scenario": "U12",
+            "step": "getSubscriptionInvoice F2 after cancel",
+            "at": "2026-12-10T07:13:35Z",
+            "status": "success",
+            "response": {
+                "invoice": {
+                    "id": "inv-01a25ecc-d0b2-7506-8c6a-72a2c5676f8c",
+                    "subscriptionId": "t057-s1-8d5d0117",
+                    "customerId": "t057-c1-8d5d0117",
+                    "sequence": 3,
+                    "regenerationSeq": 0,
+                    "status": "CANCELED",
+                    "source": "AUTO",
+                    "billingAt": "2027-02-10T07:13:00Z",
+                    "items": [
+                        {
+                            "productId": "t057-product-8d5d0117",
+                            "name": "T-057 probe product",
+                            "unitPrice": 1000,
+                            "quantity": 1,
+                            "amount": 1000
+                        }
+                    ],
+                    "discounts": [],
+                    "currency": "KRW",
+                    "supplyAmount": 909,
+                    "vatAmount": 91,
+                    "totalAmount": 1000,
+                    "method": "CARD_BILLING",
+                    "payment": {
+                        "paymentId": "01a25eccd0b275068c6a72a2c5676f8c",
+                        "billingKey": "[REDACTED]",
+                        "failure": {
+                            "type": "PG_PROVIDER",
+                            "pgCode": "LOOP_TEST_FAILURE",
+                            "pgMessage": "테스트 청구 실패",
+                            "reason": "OTHER"
+                        },
+                        "attemptCount": 1,
+                        "lastAttemptedAt": "2026-12-10T07:13:30.8181Z",
+                        "refunds": []
+                    },
+                    "isTest": true,
+                    "customerName": "T-057 probe C1",
+                    "canceledAt": "2026-12-10T07:13:32.978023Z",
+                    "createdAt": "2026-12-10T07:13:30.802647Z",
+                    "updatedAt": "2026-12-10T07:13:32.974281Z"
+                },
+                "events": [
+                    {
+                        "id": "invevt-01a25ecc-d0c4-77ad-9a1c-a7752a5690e5",
+                        "occurredAt": "2026-12-10T07:13:30.8181Z",
+                        "detail": {
+                            "type": "PAYMENT_FAILED",
+                            "attempt": {
+                                "sequence": 1,
+                                "trigger": "ISSUE",
+                                "method": "CARD_BILLING"
+                            },
+                            "failure": {
+                                "type": "PG_PROVIDER",
+                                "pgCode": "LOOP_TEST_FAILURE",
+                                "pgMessage": "테스트 청구 실패",
+                                "reason": "OTHER"
+                            }
+                        }
+                    },
+                    {
+                        "id": "invevt-01a25ecc-d936-76ed-b5ec-4e92e35fc701",
+                        "occurredAt": "2026-12-10T07:13:32.978023Z",
+                        "detail": {
+                            "type": "CANCELED"
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "scenario": "U12",
+            "step": "regenerateSubscriptionInvoice F2",
+            "at": "2026-12-10T07:13:35Z",
+            "status": "success",
+            "response": {
+                "invoice": {
+                    "id": "inv-01a25ecc-e1e1-7307-92cb-21cc868e0b6e",
+                    "subscriptionId": "t057-s1-8d5d0117",
+                    "customerId": "t057-c1-8d5d0117",
+                    "sequence": 3,
+                    "regenerationSeq": 1,
+                    "status": "PAID",
+                    "source": "AUTO",
+                    "billingAt": "2027-02-10T07:13:00Z",
+                    "items": [
+                        {
+                            "productId": "t057-product-8d5d0117",
+                            "name": "T-057 probe product",
+                            "unitPrice": 1000,
+                            "quantity": 1,
+                            "amount": 1000
+                        }
+                    ],
+                    "discounts": [],
+                    "currency": "KRW",
+                    "supplyAmount": 909,
+                    "vatAmount": 91,
+                    "totalAmount": 1000,
+                    "method": "CARD_BILLING",
+                    "payment": {
+                        "paymentId": "01a25ecce1e1730792cb21cc868e0b6e",
+                        "billingKey": "[REDACTED]",
+                        "attemptCount": 1,
+                        "lastAttemptedAt": "2026-12-10T07:13:35.559464232Z",
+                        "refunds": []
+                    },
+                    "isTest": true,
+                    "paidAt": "2026-12-10T07:13:35.559464232Z",
+                    "createdAt": "2026-12-10T07:13:35.201233252Z",
+                    "updatedAt": "2026-12-10T07:13:35.582826Z"
+                }
+            }
+        },
+        {
+            "scenario": "U12",
+            "step": "getSubscriptionInvoice F2 after regenerate",
+            "at": "2026-12-10T07:13:50Z",
+            "status": "success",
+            "response": {
+                "invoice": {
+                    "id": "inv-01a25ecc-d0b2-7506-8c6a-72a2c5676f8c",
+                    "subscriptionId": "t057-s1-8d5d0117",
+                    "customerId": "t057-c1-8d5d0117",
+                    "sequence": 3,
+                    "regenerationSeq": 0,
+                    "status": "CANCELED",
+                    "source": "AUTO",
+                    "billingAt": "2027-02-10T07:13:00Z",
+                    "items": [
+                        {
+                            "productId": "t057-product-8d5d0117",
+                            "name": "T-057 probe product",
+                            "unitPrice": 1000,
+                            "quantity": 1,
+                            "amount": 1000
+                        }
+                    ],
+                    "discounts": [],
+                    "currency": "KRW",
+                    "supplyAmount": 909,
+                    "vatAmount": 91,
+                    "totalAmount": 1000,
+                    "method": "CARD_BILLING",
+                    "payment": {
+                        "paymentId": "01a25eccd0b275068c6a72a2c5676f8c",
+                        "billingKey": "[REDACTED]",
+                        "failure": {
+                            "type": "PG_PROVIDER",
+                            "pgCode": "LOOP_TEST_FAILURE",
+                            "pgMessage": "테스트 청구 실패",
+                            "reason": "OTHER"
+                        },
+                        "attemptCount": 1,
+                        "lastAttemptedAt": "2026-12-10T07:13:30.8181Z",
+                        "refunds": []
+                    },
+                    "isTest": true,
+                    "customerName": "T-057 probe C1",
+                    "canceledAt": "2026-12-10T07:13:32.978023Z",
+                    "createdAt": "2026-12-10T07:13:30.802647Z",
+                    "updatedAt": "2026-12-10T07:13:32.974281Z"
+                },
+                "events": [
+                    {
+                        "id": "invevt-01a25ecc-d0c4-77ad-9a1c-a7752a5690e5",
+                        "occurredAt": "2026-12-10T07:13:30.8181Z",
+                        "detail": {
+                            "type": "PAYMENT_FAILED",
+                            "attempt": {
+                                "sequence": 1,
+                                "trigger": "ISSUE",
+                                "method": "CARD_BILLING"
+                            },
+                            "failure": {
+                                "type": "PG_PROVIDER",
+                                "pgCode": "LOOP_TEST_FAILURE",
+                                "pgMessage": "테스트 청구 실패",
+                                "reason": "OTHER"
+                            }
+                        }
+                    },
+                    {
+                        "id": "invevt-01a25ecc-d936-76ed-b5ec-4e92e35fc701",
+                        "occurredAt": "2026-12-10T07:13:32.978023Z",
+                        "detail": {
+                            "type": "CANCELED"
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "scenario": "U12",
+            "step": "getSubscriptionInvoices S1 after regenerate",
+            "at": "2026-12-10T07:13:50Z",
+            "status": "success",
+            "response": {
+                "items": [
+                    {
+                        "id": "inv-01a25ecc-5ff1-734c-a5ed-91ffef608018",
+                        "subscriptionId": "t057-s1-8d5d0117",
+                        "customerId": "t057-c1-8d5d0117",
+                        "sequence": 1,
+                        "regenerationSeq": 0,
+                        "status": "PAID",
+                        "source": "AUTO",
+                        "billingAt": "2026-12-10T07:13:00Z",
+                        "items": [
+                            {
+                                "productId": "t057-product-8d5d0117",
+                                "name": "T-057 probe product",
+                                "unitPrice": 1000,
+                                "quantity": 1,
+                                "amount": 1000
+                            }
+                        ],
+                        "discounts": [],
+                        "currency": "KRW",
+                        "supplyAmount": 909,
+                        "vatAmount": 91,
+                        "totalAmount": 1000,
+                        "method": "CARD_BILLING",
+                        "payment": {
+                            "paymentId": "01a25ecc5ff1734ca5ed91ffef608018",
+                            "billingKey": "[REDACTED]",
+                            "attemptCount": 1,
+                            "lastAttemptedAt": "2026-12-10T07:13:02.324438Z",
+                            "refunds": []
+                        },
+                        "isTest": true,
+                        "paidAt": "2026-12-10T07:13:02.324438Z",
+                        "createdAt": "2026-12-10T07:13:01.937771Z",
+                        "updatedAt": "2026-12-10T07:13:02.349297Z"
+                    }
+                ],
+                "page": {
+                    "number": 0,
+                    "size": 20,
+                    "totalCount": 1
+                }
+            }
+        },
+        {
+            "scenario": "U12",
+            "step": "getSubscription S1 after regenerate",
+            "at": "2026-12-10T07:13:50Z",
+            "status": "success",
+            "response": {
+                "subscription": {
+                    "id": "t057-s1-8d5d0117",
+                    "customerId": "t057-c1-8d5d0117",
+                    "items": [
+                        {
+                            "productId": "t057-product-8d5d0117",
+                            "quantity": 1
+                        }
+                    ],
+                    "interval": {
+                        "unit": "MONTH",
+                        "count": 1
+                    },
+                    "billStartDate": "2026-12-10",
+                    "anchorDate": "2026-12-10",
+                    "anchorTime": "16:13",
+                    "lastBilledAt": "2026-12-10T07:13:30.802647Z",
+                    "nextBillingAt": "2027-03-10T07:13:00Z",
+                    "discounts": [],
+                    "sendInvoiceEmail": false,
+                    "status": "ACTIVE",
+                    "metadata": [],
+                    "paymentOptions": [],
+                    "isTest": true,
+                    "createdAt": "2026-12-10T07:13:01.859303Z",
+                    "updatedAt": "2026-12-10T07:13:30.793452Z"
+                }
+            }
+        },
+        {
+            "scenario": "U12",
+            "step": "cancelPayment first invoice payment",
+            "at": "2026-12-10T07:13:50Z",
+            "status": "success",
+            "response": {
+                "cancellation": {
+                    "status": "SUCCEEDED",
+                    "id": "01a25ecd-1f98-a00c-19fe-9964da38290f",
+                    "pgCancellationId": "26974088286738",
+                    "totalAmount": 1000,
+                    "taxFreeAmount": 0,
+                    "vatAmount": 91,
+                    "reason": "T-057 probe refund",
+                    "cancelledAt": "2026-12-10T07:13:51Z",
+                    "requestedAt": "2026-12-10T07:13:51Z",
+                    "receiptUrl": "https://testpartner.kcp.co.kr/bill/card?cmd=card_bill&tno=26974088286738&order_no=01a25ecc5ff1734ca5ed91ffef608018&trade_mony=1000",
+                    "trigger": "API"
+                }
+            }
+        },
+        {
+            "scenario": "U12",
+            "step": "getSubscriptionInvoice first after refund",
+            "at": "2026-12-10T07:14:03Z",
+            "status": "success",
+            "response": {
+                "invoice": {
+                    "id": "inv-01a25ecc-5ff1-734c-a5ed-91ffef608018",
+                    "subscriptionId": "t057-s1-8d5d0117",
+                    "customerId": "t057-c1-8d5d0117",
+                    "sequence": 1,
+                    "regenerationSeq": 0,
+                    "status": "PAID",
+                    "source": "AUTO",
+                    "billingAt": "2026-12-10T07:13:00Z",
+                    "items": [
+                        {
+                            "productId": "t057-product-8d5d0117",
+                            "name": "T-057 probe product",
+                            "unitPrice": 1000,
+                            "quantity": 1,
+                            "amount": 1000
+                        }
+                    ],
+                    "discounts": [],
+                    "currency": "KRW",
+                    "supplyAmount": 909,
+                    "vatAmount": 91,
+                    "totalAmount": 1000,
+                    "method": "CARD_BILLING",
+                    "payment": {
+                        "paymentId": "01a25ecc5ff1734ca5ed91ffef608018",
+                        "billingKey": "[REDACTED]",
+                        "attemptCount": 1,
+                        "lastAttemptedAt": "2026-12-10T07:13:02.324438Z",
+                        "refunds": [
+                            {
+                                "cancellationId": "01a25ecd-1f98-a00c-19fe-9964da38290f",
+                                "amount": 1000,
+                                "refundedAt": "2026-12-10T07:13:51Z",
+                                "reason": "T-057 probe refund"
+                            }
+                        ]
+                    },
+                    "isTest": true,
+                    "customerName": "T-057 probe C1",
+                    "paidAt": "2026-12-10T07:13:02.324438Z",
+                    "createdAt": "2026-12-10T07:13:01.937771Z",
+                    "updatedAt": "2026-12-10T07:13:51.39247Z"
+                },
+                "events": [
+                    {
+                        "id": "invevt-01a25ecc-6191-7720-9630-3e6ffbdb40b6",
+                        "occurredAt": "2026-12-10T07:13:02.324438Z",
+                        "detail": {
+                            "type": "PAYMENT_SUCCEEDED",
+                            "attempt": {
+                                "sequence": 1,
+                                "trigger": "ISSUE",
+                                "method": "CARD_BILLING",
+                                "txId": "01a25ecc-6042-9b88-f7ba-c3021ce25e5a",
+                                "pgTxId": "26974088286738"
+                            }
+                        }
+                    },
+                    {
+                        "id": "invevt-01a25ecd-212c-7221-9b53-f714f0f98eb4",
+                        "occurredAt": "2026-12-10T07:13:51Z",
+                        "detail": {
+                            "type": "PAYMENT_REFUNDED",
+                            "refund": {
+                                "cancellationId": "01a25ecd-1f98-a00c-19fe-9964da38290f",
+                                "amount": 1000,
+                                "refundedAt": "2026-12-10T07:13:51Z",
+                                "reason": "T-057 probe refund"
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "scenario": "U12",
+            "step": "getSubscription S1 after refund",
+            "at": "2026-12-10T07:14:03Z",
+            "status": "success",
+            "response": {
+                "subscription": {
+                    "id": "t057-s1-8d5d0117",
+                    "customerId": "t057-c1-8d5d0117",
+                    "items": [
+                        {
+                            "productId": "t057-product-8d5d0117",
+                            "quantity": 1
+                        }
+                    ],
+                    "interval": {
+                        "unit": "MONTH",
+                        "count": 1
+                    },
+                    "billStartDate": "2026-12-10",
+                    "anchorDate": "2026-12-10",
+                    "anchorTime": "16:13",
+                    "lastBilledAt": "2026-12-10T07:13:30.802647Z",
+                    "nextBillingAt": "2027-03-10T07:13:00Z",
+                    "discounts": [],
+                    "sendInvoiceEmail": false,
+                    "status": "ACTIVE",
+                    "metadata": [],
+                    "paymentOptions": [],
+                    "isTest": true,
+                    "createdAt": "2026-12-10T07:13:01.859303Z",
+                    "updatedAt": "2026-12-10T07:13:30.793452Z"
+                }
+            }
+        },
+        {
+            "scenario": "U3",
+            "step": "chargeTestSubscription S1 simulateFailure (F3)",
+            "at": "2026-12-10T07:14:03Z",
+            "status": "success",
+            "response": {
+                "subscription": {
+                    "id": "t057-s1-8d5d0117",
+                    "customerId": "t057-c1-8d5d0117",
+                    "items": [
+                        {
+                            "productId": "t057-product-8d5d0117",
+                            "quantity": 1
+                        }
+                    ],
+                    "interval": {
+                        "unit": "MONTH",
+                        "count": 1
+                    },
+                    "billStartDate": "2026-12-10",
+                    "anchorDate": "2026-12-10",
+                    "anchorTime": "16:13",
+                    "lastBilledAt": "2026-12-10T07:14:03.765794Z",
+                    "nextBillingAt": "2027-04-10T07:13:00Z",
+                    "discounts": [],
+                    "sendInvoiceEmail": false,
+                    "status": "ACTIVE",
+                    "metadata": [],
+                    "paymentOptions": [],
+                    "isTest": true,
+                    "createdAt": "2026-12-10T07:13:01.859303Z",
+                    "updatedAt": "2026-12-10T07:14:03.755868Z"
+                },
+                "invoice": {
+                    "id": "inv-01a25ecd-5175-764c-ade5-24cad31107e2",
+                    "subscriptionId": "t057-s1-8d5d0117",
+                    "customerId": "t057-c1-8d5d0117",
+                    "sequence": 4,
+                    "regenerationSeq": 0,
+                    "status": "FAILED",
+                    "source": "AUTO",
+                    "billingAt": "2027-03-10T07:13:00Z",
+                    "items": [
+                        {
+                            "productId": "t057-product-8d5d0117",
+                            "name": "T-057 probe product",
+                            "unitPrice": 1000,
+                            "quantity": 1,
+                            "amount": 1000
+                        }
+                    ],
+                    "discounts": [],
+                    "currency": "KRW",
+                    "supplyAmount": 909,
+                    "vatAmount": 91,
+                    "totalAmount": 1000,
+                    "method": "CARD_BILLING",
+                    "payment": {
+                        "paymentId": "01a25ecd5175764cade524cad31107e2",
+                        "billingKey": "[REDACTED]",
+                        "failure": {
+                            "type": "PG_PROVIDER",
+                            "pgCode": "LOOP_TEST_FAILURE",
+                            "pgMessage": "테스트 청구 실패",
+                            "reason": "OTHER"
+                        },
+                        "attemptCount": 1,
+                        "lastAttemptedAt": "2026-12-10T07:14:03.781321918Z",
+                        "refunds": []
+                    },
+                    "isTest": true,
+                    "createdAt": "2026-12-10T07:14:03.76579376Z",
+                    "updatedAt": "2026-12-10T07:14:03.780584Z"
+                }
+            }
+        },
+        {
+            "scenario": "U3",
+            "step": "revokeSubscriptionCustomerPaymentMethod C1",
+            "at": "2026-12-10T07:14:05Z",
+            "status": "success",
+            "response": {
+                "customer": {
+                    "id": "t057-c1-8d5d0117",
+                    "name": "T-057 probe C1",
+                    "status": "ACTIVE",
+                    "isTest": true,
+                    "metadata": [],
+                    "createdAt": "2026-12-10T07:13:01.150588Z",
+                    "updatedAt": "2026-12-10T07:14:06.103971Z"
+                }
+            }
+        },
+        {
+            "scenario": "U3",
+            "step": "retrySubscriptionInvoice F3 without payment method",
+            "at": "2026-12-10T07:14:11Z",
+            "status": "failure",
+            "exception": "Cable8mm\\PortonePhp\\Exception\\UnknownException",
+            "httpStatus": 409,
+            "errorType": "SUBSCRIPTION_CUSTOMER_HAS_NO_BILLING_KEY",
+            "message": "구독 고객에게 사용 가능한 빌링키가 없습니다.",
+            "responseBody": {
+                "type": "SUBSCRIPTION_CUSTOMER_HAS_NO_BILLING_KEY",
+                "message": "구독 고객에게 사용 가능한 빌링키가 없습니다."
+            }
+        },
+        {
+            "scenario": "U3",
+            "step": "getSubscriptionInvoice F3 after failed retry",
+            "at": "2026-12-10T07:14:41Z",
+            "status": "success",
+            "response": {
+                "invoice": {
+                    "id": "inv-01a25ecd-5175-764c-ade5-24cad31107e2",
+                    "subscriptionId": "t057-s1-8d5d0117",
+                    "customerId": "t057-c1-8d5d0117",
+                    "sequence": 4,
+                    "regenerationSeq": 0,
+                    "status": "FAILED",
+                    "source": "AUTO",
+                    "billingAt": "2027-03-10T07:13:00Z",
+                    "items": [
+                        {
+                            "productId": "t057-product-8d5d0117",
+                            "name": "T-057 probe product",
+                            "unitPrice": 1000,
+                            "quantity": 1,
+                            "amount": 1000
+                        }
+                    ],
+                    "discounts": [],
+                    "currency": "KRW",
+                    "supplyAmount": 909,
+                    "vatAmount": 91,
+                    "totalAmount": 1000,
+                    "method": "CARD_BILLING",
+                    "payment": {
+                        "paymentId": "01a25ecd5175764cade524cad31107e2",
+                        "billingKey": "[REDACTED]",
+                        "failure": {
+                            "type": "PG_PROVIDER",
+                            "pgCode": "LOOP_TEST_FAILURE",
+                            "pgMessage": "테스트 청구 실패",
+                            "reason": "OTHER"
+                        },
+                        "attemptCount": 1,
+                        "lastAttemptedAt": "2026-12-10T07:14:03.781322Z",
+                        "refunds": []
+                    },
+                    "isTest": true,
+                    "customerName": "T-057 probe C1",
+                    "createdAt": "2026-12-10T07:14:03.765794Z",
+                    "updatedAt": "2026-12-10T07:14:03.780584Z"
+                },
+                "events": [
+                    {
+                        "id": "invevt-01a25ecd-5187-72c0-915d-e62f8bb2bff6",
+                        "occurredAt": "2026-12-10T07:14:03.781322Z",
+                        "detail": {
+                            "type": "PAYMENT_FAILED",
+                            "attempt": {
+                                "sequence": 1,
+                                "trigger": "ISSUE",
+                                "method": "CARD_BILLING"
+                            },
+                            "failure": {
+                                "type": "PG_PROVIDER",
+                                "pgCode": "LOOP_TEST_FAILURE",
+                                "pgMessage": "테스트 청구 실패",
+                                "reason": "OTHER"
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "scenario": "U3",
+            "step": "getSubscription S1 after failed retry",
+            "at": "2026-12-10T07:14:41Z",
+            "status": "success",
+            "response": {
+                "subscription": {
+                    "id": "t057-s1-8d5d0117",
+                    "customerId": "t057-c1-8d5d0117",
+                    "items": [
+                        {
+                            "productId": "t057-product-8d5d0117",
+                            "quantity": 1
+                        }
+                    ],
+                    "interval": {
+                        "unit": "MONTH",
+                        "count": 1
+                    },
+                    "billStartDate": "2026-12-10",
+                    "anchorDate": "2026-12-10",
+                    "anchorTime": "16:13",
+                    "lastBilledAt": "2026-12-10T07:14:03.765794Z",
+                    "nextBillingAt": "2027-04-10T07:13:00Z",
+                    "discounts": [],
+                    "sendInvoiceEmail": false,
+                    "status": "ACTIVE",
+                    "metadata": [],
+                    "paymentOptions": [],
+                    "isTest": true,
+                    "createdAt": "2026-12-10T07:13:01.859303Z",
+                    "updatedAt": "2026-12-10T07:14:03.755868Z"
+                }
+            }
+        },
+        {
+            "scenario": "U5",
+            "step": "createSubscriptionCustomer C2 without billing key",
+            "at": "2026-12-10T07:14:41Z",
+            "status": "failure",
+            "exception": "Cable8mm\\PortonePhp\\Exception\\InvalidRequestException",
+            "httpStatus": 400,
+            "errorType": "INVALID_REQUEST",
+            "message": "Invalid value for: body\n\nReason: missing required field \"billingKey\"\nLocation: line 1, column 49 (byte offset)\n{\"id\":\"t057-c2-8d5d0117\",\"name\":\"T-057 probe C2\"}\n                                                ^ ERROR!\n        ",
+            "responseBody": {
+                "type": "INVALID_REQUEST",
+                "message": "Invalid value for: body\n\nReason: missing required field \"billingKey\"\nLocation: line 1, column 49 (byte offset)\n{\"id\":\"t057-c2-8d5d0117\",\"name\":\"T-057 probe C2\"}\n                                                ^ ERROR!\n        "
+            }
+        },
+        {
+            "scenario": "U5",
+            "step": "createSubscription S2 (no payment method)",
+            "at": "2026-12-10T07:14:41Z",
+            "status": "failure",
+            "exception": "Cable8mm\\PortonePhp\\Exception\\UnknownException",
+            "httpStatus": 404,
+            "errorType": "SUBSCRIPTION_CUSTOMER_NOT_FOUND",
+            "message": "구독 고객을 찾을 수 없습니다.",
+            "responseBody": {
+                "type": "SUBSCRIPTION_CUSTOMER_NOT_FOUND",
+                "message": "구독 고객을 찾을 수 없습니다."
+            }
+        },
+        {
+            "scenario": "U5",
+            "step": "getSubscription S2",
+            "at": "2026-12-10T07:15:11Z",
+            "status": "failure",
+            "exception": "Cable8mm\\PortonePhp\\Exception\\UnknownException",
+            "httpStatus": 404,
+            "errorType": "SUBSCRIPTION_NOT_FOUND",
+            "message": "구독을 찾을 수 없습니다.",
+            "responseBody": {
+                "type": "SUBSCRIPTION_NOT_FOUND",
+                "message": "구독을 찾을 수 없습니다."
+            }
+        },
+        {
+            "scenario": "U5",
+            "step": "getSubscriptionInvoices S2",
+            "at": "2026-12-10T07:15:11Z",
+            "status": "failure",
+            "exception": "Cable8mm\\PortonePhp\\Exception\\UnknownException",
+            "httpStatus": 404,
+            "errorType": "SUBSCRIPTION_NOT_FOUND",
+            "message": "구독을 찾을 수 없습니다.",
+            "responseBody": {
+                "type": "SUBSCRIPTION_NOT_FOUND",
+                "message": "구독을 찾을 수 없습니다."
+            }
+        },
+        {
+            "scenario": "U5",
+            "step": "issueBillingKey K3",
+            "at": "2026-12-10T07:15:12Z",
+            "status": "success",
+            "response": {
+                "billingKeyInfo": {
+                    "billingKey": "[REDACTED]",
+                    "channels": [
+                        {
+                            "type": "TEST",
+                            "id": "channel-id-aa554b8e-0d27-4874-baed-d514962fcc13",
+                            "key": "channel-key-bd036437-f816-4652-a791-2965b513b6e7",
+                            "name": "wifinote-net-test",
+                            "pgProvider": "KCP_V2",
+                            "pgMerchantId": "A52Q7"
+                        }
+                    ],
+                    "issuedAt": "2026-12-10T07:15:12.396392594Z"
+                }
+            }
+        },
+        {
+            "scenario": "U5",
+            "step": "createSubscriptionCustomer C4",
+            "at": "2026-12-10T07:15:12Z",
+            "status": "success",
+            "response": {
+                "customer": {
+                    "id": "t057-c4-8d5d0117",
+                    "name": "T-057 probe C4",
+                    "status": "ACTIVE",
+                    "billingKey": "[REDACTED]",
+                    "billingKeyMethod": "CARD",
+                    "card": {
+                        "issuerName": "현대카드",
+                        "number": "[REDACTED]"
+                    },
+                    "isTest": true,
+                    "metadata": [],
+                    "createdAt": "2026-12-10T07:15:12.484077Z",
+                    "updatedAt": "2026-12-10T07:15:12.484077Z"
+                }
+            }
+        },
+        {
+            "scenario": "U5",
+            "step": "deleteBillingKey K3",
+            "at": "2026-12-10T07:15:12Z",
+            "status": "success",
+            "response": {
+                "deletedAt": "2026-12-10T07:15:12.853318664Z"
+            }
+        },
+        {
+            "scenario": "U5",
+            "step": "getSubscriptionCustomer C4 after key deletion",
+            "at": "2026-12-10T07:15:17Z",
+            "status": "success",
+            "response": {
+                "customer": {
+                    "id": "t057-c4-8d5d0117",
+                    "name": "T-057 probe C4",
+                    "status": "ACTIVE",
+                    "billingKey": "[REDACTED]",
+                    "billingKeyMethod": "CARD",
+                    "card": {
+                        "issuerName": "현대카드",
+                        "number": "[REDACTED]"
+                    },
+                    "isTest": true,
+                    "metadata": [],
+                    "createdAt": "2026-12-10T07:15:12.484077Z",
+                    "updatedAt": "2026-12-10T07:15:12.484077Z"
+                }
+            }
+        },
+        {
+            "scenario": "U5",
+            "step": "createSubscription S4 (deleted key)",
+            "at": "2026-12-10T07:15:17Z",
+            "status": "failure",
+            "exception": "Cable8mm\\PortonePhp\\Exception\\UnknownException",
+            "httpStatus": 409,
+            "errorType": "SUBSCRIPTION_CUSTOMER_HAS_NO_BILLING_KEY",
+            "message": "구독 고객에게 사용 가능한 빌링키가 없습니다.",
+            "responseBody": {
+                "type": "SUBSCRIPTION_CUSTOMER_HAS_NO_BILLING_KEY",
+                "message": "구독 고객에게 사용 가능한 빌링키가 없습니다."
+            }
+        },
+        {
+            "scenario": "U5",
+            "step": "getSubscription S4",
+            "at": "2026-12-10T07:15:48Z",
+            "status": "failure",
+            "exception": "Cable8mm\\PortonePhp\\Exception\\UnknownException",
+            "httpStatus": 404,
+            "errorType": "SUBSCRIPTION_NOT_FOUND",
+            "message": "구독을 찾을 수 없습니다.",
+            "responseBody": {
+                "type": "SUBSCRIPTION_NOT_FOUND",
+                "message": "구독을 찾을 수 없습니다."
+            }
+        },
+        {
+            "scenario": "U5",
+            "step": "getSubscriptionInvoices S4",
+            "at": "2026-12-10T07:15:48Z",
+            "status": "failure",
+            "exception": "Cable8mm\\PortonePhp\\Exception\\UnknownException",
+            "httpStatus": 404,
+            "errorType": "SUBSCRIPTION_NOT_FOUND",
+            "message": "구독을 찾을 수 없습니다.",
+            "responseBody": {
+                "type": "SUBSCRIPTION_NOT_FOUND",
+                "message": "구독을 찾을 수 없습니다."
+            }
+        },
+        {
+            "scenario": "U4",
+            "step": "issueBillingKey K2",
+            "at": "2026-12-10T07:15:48Z",
+            "status": "success",
+            "response": {
+                "billingKeyInfo": {
+                    "billingKey": "[REDACTED]",
+                    "channels": [
+                        {
+                            "type": "TEST",
+                            "id": "channel-id-aa554b8e-0d27-4874-baed-d514962fcc13",
+                            "key": "channel-key-bd036437-f816-4652-a791-2965b513b6e7",
+                            "name": "wifinote-net-test",
+                            "pgProvider": "KCP_V2",
+                            "pgMerchantId": "A52Q7"
+                        }
+                    ],
+                    "issuedAt": "2026-12-10T07:15:48.570078359Z"
+                }
+            }
+        },
+        {
+            "scenario": "U4",
+            "step": "createSubscriptionCustomer C3",
+            "at": "2026-12-10T07:15:48Z",
+            "status": "success",
+            "response": {
+                "customer": {
+                    "id": "t057-c3-8d5d0117",
+                    "name": "T-057 probe C3",
+                    "status": "ACTIVE",
+                    "billingKey": "[REDACTED]",
+                    "billingKeyMethod": "CARD",
+                    "card": {
+                        "issuerName": "현대카드",
+                        "number": "[REDACTED]"
+                    },
+                    "isTest": true,
+                    "metadata": [],
+                    "createdAt": "2026-12-10T07:15:48.773908Z",
+                    "updatedAt": "2026-12-10T07:15:48.773908Z"
+                }
+            }
+        },
+        {
+            "scenario": "U4",
+            "step": "createSubscription S3",
+            "at": "2026-12-10T07:15:48Z",
+            "status": "success",
+            "response": {
+                "subscription": {
+                    "id": "t057-s3-8d5d0117",
+                    "customerId": "t057-c3-8d5d0117",
+                    "items": [
+                        {
+                            "productId": "t057-product-8d5d0117",
+                            "quantity": 1
+                        }
+                    ],
+                    "interval": {
+                        "unit": "MONTH",
+                        "count": 1
+                    },
+                    "billStartDate": "2026-12-10",
+                    "anchorDate": "2026-12-10",
+                    "anchorTime": "16:15",
+                    "lastBilledAt": "2026-12-10T07:15:49.05638Z",
+                    "nextBillingAt": "2027-01-10T07:15:00Z",
+                    "discounts": [],
+                    "sendInvoiceEmail": false,
+                    "status": "ACTIVE",
+                    "metadata": [],
+                    "paymentOptions": [],
+                    "isTest": true,
+                    "createdAt": "2026-12-10T07:15:48.98094Z",
+                    "updatedAt": "2026-12-10T07:15:49.412817Z"
+                },
+                "firstInvoice": {
+                    "id": "inv-01a25ece-ecc0-76e9-9aac-e693c10a92d8",
+                    "subscriptionId": "t057-s3-8d5d0117",
+                    "customerId": "t057-c3-8d5d0117",
+                    "sequence": 1,
+                    "regenerationSeq": 0,
+                    "status": "PAID",
+                    "source": "AUTO",
+                    "billingAt": "2026-12-10T07:15:00Z",
+                    "items": [
+                        {
+                            "productId": "t057-product-8d5d0117",
+                            "name": "T-057 probe product",
+                            "unitPrice": 1000,
+                            "quantity": 1,
+                            "amount": 1000
+                        }
+                    ],
+                    "discounts": [],
+                    "currency": "KRW",
+                    "supplyAmount": 909,
+                    "vatAmount": 91,
+                    "totalAmount": 1000,
+                    "method": "CARD_BILLING",
+                    "payment": {
+                        "paymentId": "01a25eceecc076e99aace693c10a92d8",
+                        "billingKey": "[REDACTED]",
+                        "attemptCount": 1,
+                        "lastAttemptedAt": "2026-12-10T07:15:49.376981711Z",
+                        "refunds": []
+                    },
+                    "isTest": true,
+                    "paidAt": "2026-12-10T07:15:49.376981711Z",
+                    "createdAt": "2026-12-10T07:15:49.056380043Z",
+                    "updatedAt": "2026-12-10T07:15:49.394098Z"
+                }
+            }
+        },
+        {
+            "scenario": "U4",
+            "step": "updateSubscription S3 endDate today 2026-12-10",
+            "at": "2026-12-10T07:15:51Z",
+            "status": "failure",
+            "exception": "Cable8mm\\PortonePhp\\Exception\\InvalidRequestException",
+            "httpStatus": 400,
+            "errorType": "INVALID_REQUEST",
+            "message": "end_date violated the rule must be after bill_start_date",
+            "responseBody": {
+                "type": "INVALID_REQUEST",
+                "message": "end_date violated the rule must be after bill_start_date"
+            }
+        },
+        {
+            "scenario": "U4",
+            "step": "getSubscription S3 after endDate today",
+            "at": "2026-12-10T07:16:11Z",
+            "status": "success",
+            "response": {
+                "subscription": {
+                    "id": "t057-s3-8d5d0117",
+                    "customerId": "t057-c3-8d5d0117",
+                    "items": [
+                        {
+                            "productId": "t057-product-8d5d0117",
+                            "quantity": 1
+                        }
+                    ],
+                    "interval": {
+                        "unit": "MONTH",
+                        "count": 1
+                    },
+                    "billStartDate": "2026-12-10",
+                    "anchorDate": "2026-12-10",
+                    "anchorTime": "16:15",
+                    "lastBilledAt": "2026-12-10T07:15:49.05638Z",
+                    "nextBillingAt": "2027-01-10T07:15:00Z",
+                    "discounts": [],
+                    "sendInvoiceEmail": false,
+                    "status": "ACTIVE",
+                    "metadata": [],
+                    "paymentOptions": [],
+                    "isTest": true,
+                    "createdAt": "2026-12-10T07:15:48.98094Z",
+                    "updatedAt": "2026-12-10T07:15:49.412817Z"
+                }
+            }
+        },
+        {
+            "scenario": "U4",
+            "step": "updateSubscription S3 endDate tomorrow 2026-12-11",
+            "at": "2026-12-10T07:16:11Z",
+            "status": "success",
+            "response": {
+                "subscription": {
+                    "id": "t057-s3-8d5d0117",
+                    "customerId": "t057-c3-8d5d0117",
+                    "items": [
+                        {
+                            "productId": "t057-product-8d5d0117",
+                            "quantity": 1
+                        }
+                    ],
+                    "interval": {
+                        "unit": "MONTH",
+                        "count": 1
+                    },
+                    "billStartDate": "2026-12-10",
+                    "endDate": "2026-12-11",
+                    "anchorDate": "2026-12-10",
+                    "anchorTime": "16:15",
+                    "lastBilledAt": "2026-12-10T07:15:49.05638Z",
+                    "discounts": [],
+                    "sendInvoiceEmail": false,
+                    "status": "ACTIVE",
+                    "metadata": [],
+                    "paymentOptions": [],
+                    "isTest": true,
+                    "createdAt": "2026-12-10T07:15:48.98094Z",
+                    "updatedAt": "2026-12-10T07:16:11.674852Z"
+                }
+            }
+        },
+        {
+            "scenario": "U4",
+            "step": "getSubscription S3 after endDate tomorrow",
+            "at": "2026-12-10T07:16:11Z",
+            "status": "success",
+            "response": {
+                "subscription": {
+                    "id": "t057-s3-8d5d0117",
+                    "customerId": "t057-c3-8d5d0117",
+                    "items": [
+                        {
+                            "productId": "t057-product-8d5d0117",
+                            "quantity": 1
+                        }
+                    ],
+                    "interval": {
+                        "unit": "MONTH",
+                        "count": 1
+                    },
+                    "billStartDate": "2026-12-10",
+                    "endDate": "2026-12-11",
+                    "anchorDate": "2026-12-10",
+                    "anchorTime": "16:15",
+                    "lastBilledAt": "2026-12-10T07:15:49.05638Z",
+                    "discounts": [],
+                    "sendInvoiceEmail": false,
+                    "status": "ACTIVE",
+                    "metadata": [],
+                    "paymentOptions": [],
+                    "isTest": true,
+                    "createdAt": "2026-12-10T07:15:48.98094Z",
+                    "updatedAt": "2026-12-10T07:16:11.674852Z"
+                }
+            }
+        },
+        {
+            "scenario": "U7",
+            "step": "getSubscriptionInvoices S1 (later)",
+            "at": "2026-12-10T07:17:07Z",
+            "status": "success",
+            "response": {
+                "items": [
+                    {
+                        "id": "inv-01a25ecc-5ff1-734c-a5ed-91ffef608018",
+                        "subscriptionId": "t057-s1-8d5d0117",
+                        "customerId": "t057-c1-8d5d0117",
+                        "sequence": 1,
+                        "regenerationSeq": 0,
+                        "status": "PAID",
+                        "source": "AUTO",
+                        "billingAt": "2026-12-10T07:13:00Z",
+                        "items": [
+                            {
+                                "productId": "t057-product-8d5d0117",
+                                "name": "T-057 probe product",
+                                "unitPrice": 1000,
+                                "quantity": 1,
+                                "amount": 1000
+                            }
+                        ],
+                        "discounts": [],
+                        "currency": "KRW",
+                        "supplyAmount": 909,
+                        "vatAmount": 91,
+                        "totalAmount": 1000,
+                        "method": "CARD_BILLING",
+                        "payment": {
+                            "paymentId": "01a25ecc5ff1734ca5ed91ffef608018",
+                            "billingKey": "[REDACTED]",
+                            "attemptCount": 1,
+                            "lastAttemptedAt": "2026-12-10T07:13:02.324438Z",
+                            "refunds": [
+                                {
+                                    "cancellationId": "01a25ecd-1f98-a00c-19fe-9964da38290f",
+                                    "amount": 1000,
+                                    "refundedAt": "2026-12-10T07:13:51Z",
+                                    "reason": "T-057 probe refund"
+                                }
+                            ]
+                        },
+                        "isTest": true,
+                        "paidAt": "2026-12-10T07:13:02.324438Z",
+                        "createdAt": "2026-12-10T07:13:01.937771Z",
+                        "updatedAt": "2026-12-10T07:13:51.39247Z"
+                    }
+                ],
+                "page": {
+                    "number": "[REDACTED]",
+                    "size": 20,
+                    "totalCount": 1
+                }
+            }
+        },
+        {
+            "scenario": "U7",
+            "step": "getSubscriptionInvoicesAll statuses FAILED (later)",
+            "at": "2026-12-10T07:17:07Z",
+            "status": "success",
+            "response": {
+                "items": [],
+                "page": {
+                    "number": "[REDACTED]",
+                    "size": 20,
+                    "totalCount": 0
+                }
+            }
+        },
+        {
+            "scenario": "U7",
+            "step": "getSubscriptionInvoicesAll (later)",
+            "at": "2026-12-10T07:17:07Z",
+            "status": "success",
+            "response": {
+                "items": [],
+                "page": {
+                    "number": "[REDACTED]",
+                    "size": 20,
+                    "totalCount": 0
+                }
+            }
+        },
+        {
+            "scenario": "U7",
+            "step": "getSubscriptionCustomerInvoices C1 (later)",
+            "at": "2026-12-10T07:17:07Z",
+            "status": "success",
+            "response": {
+                "items": [
+                    {
+                        "id": "inv-01a25ecc-5ff1-734c-a5ed-91ffef608018",
+                        "subscriptionId": "t057-s1-8d5d0117",
+                        "customerId": "t057-c1-8d5d0117",
+                        "sequence": 1,
+                        "regenerationSeq": 0,
+                        "status": "PAID",
+                        "source": "AUTO",
+                        "billingAt": "2026-12-10T07:13:00Z",
+                        "items": [
+                            {
+                                "productId": "t057-product-8d5d0117",
+                                "name": "T-057 probe product",
+                                "unitPrice": 1000,
+                                "quantity": 1,
+                                "amount": 1000
+                            }
+                        ],
+                        "discounts": [],
+                        "currency": "KRW",
+                        "supplyAmount": 909,
+                        "vatAmount": 91,
+                        "totalAmount": 1000,
+                        "method": "CARD_BILLING",
+                        "payment": {
+                            "paymentId": "01a25ecc5ff1734ca5ed91ffef608018",
+                            "billingKey": "[REDACTED]",
+                            "attemptCount": 1,
+                            "lastAttemptedAt": "2026-12-10T07:13:02.324438Z",
+                            "refunds": [
+                                {
+                                    "cancellationId": "01a25ecd-1f98-a00c-19fe-9964da38290f",
+                                    "amount": 1000,
+                                    "refundedAt": "2026-12-10T07:13:51Z",
+                                    "reason": "T-057 probe refund"
+                                }
+                            ]
+                        },
+                        "isTest": true,
+                        "paidAt": "2026-12-10T07:13:02.324438Z",
+                        "createdAt": "2026-12-10T07:13:01.937771Z",
+                        "updatedAt": "2026-12-10T07:13:51.39247Z"
+                    }
+                ],
+                "page": {
+                    "number": "[REDACTED]",
+                    "size": 20,
+                    "totalCount": 1
+                }
+            }
+        },
+        {
+            "scenario": "U4",
+            "step": "getSubscription S3 (check)",
+            "at": "2026-12-10T16:30:39Z",
+            "status": "success",
+            "response": {
+                "subscription": {
+                    "id": "t057-s3-8d5d0117",
+                    "customerId": "t057-c3-8d5d0117",
+                    "items": [
+                        {
+                            "productId": "t057-product-8d5d0117",
+                            "quantity": 1
+                        }
+                    ],
+                    "interval": {
+                        "unit": "MONTH",
+                        "count": 1
+                    },
+                    "billStartDate": "2026-12-10",
+                    "endDate": "2026-12-11",
+                    "anchorDate": "2026-12-10",
+                    "anchorTime": "16:15",
+                    "lastBilledAt": "2026-12-10T07:15:49.05638Z",
+                    "discounts": [],
+                    "sendInvoiceEmail": false,
+                    "status": "ENDED",
+                    "endedAt": "2026-12-10T15:00:04.724843Z",
+                    "endReason": "END_DATE_REACHED",
+                    "metadata": [],
+                    "paymentOptions": [],
+                    "isTest": true,
+                    "createdAt": "2026-12-10T07:15:48.98094Z",
+                    "updatedAt": "2026-12-10T15:00:04.709567Z"
+                }
+            }
+        },
+        {
+            "scenario": "U4",
+            "step": "getSubscriptionInvoices S3 (check)",
+            "at": "2026-12-10T16:30:39Z",
+            "status": "success",
+            "response": {
+                "items": [
+                    {
+                        "id": "inv-01a25ece-ecc0-76e9-9aac-e693c10a92d8",
+                        "subscriptionId": "t057-s3-8d5d0117",
+                        "customerId": "t057-c3-8d5d0117",
+                        "sequence": 1,
+                        "regenerationSeq": 0,
+                        "status": "PAID",
+                        "source": "AUTO",
+                        "billingAt": "2026-12-10T07:15:00Z",
+                        "items": [
+                            {
+                                "productId": "t057-product-8d5d0117",
+                                "name": "T-057 probe product",
+                                "unitPrice": 1000,
+                                "quantity": 1,
+                                "amount": 1000
+                            }
+                        ],
+                        "discounts": [],
+                        "currency": "KRW",
+                        "supplyAmount": 909,
+                        "vatAmount": 91,
+                        "totalAmount": 1000,
+                        "method": "CARD_BILLING",
+                        "payment": {
+                            "paymentId": "01a25eceecc076e99aace693c10a92d8",
+                            "billingKey": "[REDACTED]",
+                            "attemptCount": 1,
+                            "lastAttemptedAt": "2026-12-10T07:15:49.376982Z",
+                            "refunds": []
+                        },
+                        "isTest": true,
+                        "paidAt": "2026-12-10T07:15:49.376982Z",
+                        "createdAt": "2026-12-10T07:15:49.05638Z",
+                        "updatedAt": "2026-12-10T07:15:49.394098Z"
+                    }
+                ],
+                "page": {
+                    "number": 0,
+                    "size": 20,
+                    "totalCount": 1
+                }
+            }
+        },
+        {
+            "scenario": "cleanup",
+            "step": "getSubscription s1",
+            "at": "2026-12-10T16:30:39Z",
+            "status": "success",
+            "response": {
+                "subscription": {
+                    "id": "t057-s1-8d5d0117",
+                    "customerId": "t057-c1-8d5d0117",
+                    "items": [
+                        {
+                            "productId": "t057-product-8d5d0117",
+                            "quantity": 1
+                        }
+                    ],
+                    "interval": {
+                        "unit": "MONTH",
+                        "count": 1
+                    },
+                    "billStartDate": "2026-12-10",
+                    "anchorDate": "2026-12-10",
+                    "anchorTime": "16:13",
+                    "lastBilledAt": "2026-12-10T07:14:03.765794Z",
+                    "nextBillingAt": "2027-04-10T07:13:00Z",
+                    "discounts": [],
+                    "sendInvoiceEmail": false,
+                    "status": "ACTIVE",
+                    "metadata": [],
+                    "paymentOptions": [],
+                    "isTest": true,
+                    "createdAt": "2026-12-10T07:13:01.859303Z",
+                    "updatedAt": "2026-12-10T07:14:03.755868Z"
+                }
+            }
+        },
+        {
+            "scenario": "cleanup",
+            "step": "cancelSubscription s1",
+            "at": "2026-12-10T16:30:39Z",
+            "status": "success",
+            "response": {
+                "subscription": {
+                    "id": "t057-s1-8d5d0117",
+                    "customerId": "t057-c1-8d5d0117",
+                    "items": [
+                        {
+                            "productId": "t057-product-8d5d0117",
+                            "quantity": 1
+                        }
+                    ],
+                    "interval": {
+                        "unit": "MONTH",
+                        "count": 1
+                    },
+                    "billStartDate": "2026-12-10",
+                    "anchorDate": "2026-12-10",
+                    "anchorTime": "16:13",
+                    "lastBilledAt": "2026-12-10T07:14:03.765794Z",
+                    "discounts": [],
+                    "sendInvoiceEmail": false,
+                    "status": "ENDED",
+                    "endedAt": "2026-12-10T16:30:39.771602Z",
+                    "endReason": "CANCELED",
+                    "metadata": [],
+                    "paymentOptions": [],
+                    "isTest": true,
+                    "createdAt": "2026-12-10T07:13:01.859303Z",
+                    "updatedAt": "2026-12-10T16:30:39.768051Z"
+                }
+            }
+        },
+        {
+            "scenario": "cleanup",
+            "step": "getSubscription s2",
+            "at": "2026-12-10T16:30:40Z",
+            "status": "failure",
+            "exception": "Cable8mm\\PortonePhp\\Exception\\UnknownException",
+            "httpStatus": 404,
+            "errorType": "SUBSCRIPTION_NOT_FOUND",
+            "message": "구독을 찾을 수 없습니다.",
+            "responseBody": {
+                "type": "SUBSCRIPTION_NOT_FOUND",
+                "message": "구독을 찾을 수 없습니다."
+            }
+        },
+        {
+            "scenario": "cleanup",
+            "step": "getSubscription s4",
+            "at": "2026-12-10T16:30:40Z",
+            "status": "failure",
+            "exception": "Cable8mm\\PortonePhp\\Exception\\UnknownException",
+            "httpStatus": 404,
+            "errorType": "SUBSCRIPTION_NOT_FOUND",
+            "message": "구독을 찾을 수 없습니다.",
+            "responseBody": {
+                "type": "SUBSCRIPTION_NOT_FOUND",
+                "message": "구독을 찾을 수 없습니다."
+            }
+        },
+        {
+            "scenario": "cleanup",
+            "step": "archiveSubscriptionProduct",
+            "at": "2026-12-10T16:31:00Z",
+            "status": "success",
+            "response": {
+                "product": {
+                    "id": "t057-product-8d5d0117",
+                    "name": "T-057 probe product",
+                    "pricingType": "RECURRING",
+                    "interval": {
+                        "unit": "MONTH",
+                        "count": 1
+                    },
+                    "amount": 1000,
+                    "currency": "KRW",
+                    "billingPaused": false,
+                    "archived": true,
+                    "metadata": [],
+                    "createdAt": "2026-12-10T07:13:01.71859Z",
+                    "updatedAt": "2026-12-10T16:31:00.214509Z"
+                }
+            }
+        }
+    ],
+    "webhooks": [
+        {
+            "receivedAt": "2026-12-10T07:13:01Z",
+            "verified": true,
+            "webhookId": "msg-01a25ecc-5bf3-4f84-6b2d-4b5aeace402e",
+            "body": {
+                "type": "BillingKey.Issued",
+                "timestamp": "2026-12-10T07:13:00.885759108Z",
+                "data": {
+                    "billingKey": "[REDACTED]",
+                    "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e"
+                }
+            }
+        },
+        {
+            "receivedAt": "2026-12-10T07:13:01Z",
+            "verified": true,
+            "webhookId": "webhook-01a25ecc-5d4b-70f3-a90e-26a7a7ad95f1",
+            "body": {
+                "type": "Customer.Created",
+                "timestamp": "2026-12-10T07:13:01.259155Z",
+                "data": {
+                    "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e",
+                    "customerId": "t057-c1-8d5d0117"
+                }
+            }
+        },
+        {
+            "receivedAt": "2026-12-10T07:13:01Z",
+            "verified": true,
+            "webhookId": "webhook-01a25ecc-5d53-7540-b9fe-a38a577e2773",
+            "body": {
+                "type": "Customer.PaymentMethodRegistered",
+                "timestamp": "2026-12-10T07:13:01.267083Z",
+                "data": {
+                    "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e",
+                    "customerId": "t057-c1-8d5d0117"
+                }
+            }
+        },
+        {
+            "receivedAt": "2026-12-10T07:13:02Z",
+            "verified": true,
+            "webhookId": "webhook-01a25ecc-5fd1-743f-8675-66a921103c86",
+            "body": {
+                "type": "Subscription.Created",
+                "timestamp": "2026-12-10T07:13:01.905087Z",
+                "data": {
+                    "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e",
+                    "customerId": "t057-c1-8d5d0117",
+                    "subscriptionId": "t057-s1-8d5d0117"
+                }
+            }
+        },
+        {
+            "receivedAt": "2026-12-10T07:13:02Z",
+            "verified": true,
+            "webhookId": "webhook-01a25ecc-6193-70f2-8dd6-7dc275a1fb08",
+            "body": {
+                "type": "Invoice.Paid",
+                "timestamp": "2026-12-10T07:13:02.355730Z",
+                "data": {
+                    "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e",
+                    "invoiceId": "inv-01a25ecc-5ff1-734c-a5ed-91ffef608018",
+                    "customerId": "t057-c1-8d5d0117",
+                    "subscriptionId": "t057-s1-8d5d0117"
+                }
+            }
+        },
+        {
+            "receivedAt": "2026-12-10T07:13:02Z",
+            "verified": true,
+            "webhookId": "webhook-01a25ecc-61b1-71fb-9b78-7b68dd874d01",
+            "body": {
+                "type": "Subscription.Activated",
+                "timestamp": "2026-12-10T07:13:02.385759Z",
+                "data": {
+                    "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e",
+                    "customerId": "t057-c1-8d5d0117",
+                    "subscriptionId": "t057-s1-8d5d0117"
+                }
+            }
+        },
+        {
+            "receivedAt": "2026-12-10T07:13:15Z",
+            "verified": true,
+            "webhookId": "webhook-01a25ecc-9351-708c-82d0-3db9b32bf473",
+            "body": {
+                "type": "Invoice.PaymentFailed",
+                "timestamp": "2026-12-10T07:13:15.089114Z",
+                "data": {
+                    "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e",
+                    "invoiceId": "inv-01a25ecc-9342-762c-ad62-941f4c3b06dd",
+                    "customerId": "t057-c1-8d5d0117",
+                    "subscriptionId": "t057-s1-8d5d0117"
+                }
+            }
+        },
+        {
+            "receivedAt": "2026-12-10T07:13:18Z",
+            "verified": true,
+            "webhookId": "webhook-01a25ecc-9fd3-735a-8790-0264485bd6cb",
+            "body": {
+                "type": "Invoice.Paid",
+                "timestamp": "2026-12-10T07:13:18.291330Z",
+                "data": {
+                    "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e",
+                    "invoiceId": "inv-01a25ecc-9342-762c-ad62-941f4c3b06dd",
+                    "customerId": "t057-c1-8d5d0117",
+                    "subscriptionId": "t057-s1-8d5d0117"
+                }
+            }
+        },
+        {
+            "receivedAt": "2026-12-10T07:13:30Z",
+            "verified": true,
+            "webhookId": "webhook-01a25ecc-d0c6-744c-b306-9137879f28c4",
+            "body": {
+                "type": "Invoice.PaymentFailed",
+                "timestamp": "2026-12-10T07:13:30.822603Z",
+                "data": {
+                    "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e",
+                    "invoiceId": "inv-01a25ecc-d0b2-7506-8c6a-72a2c5676f8c",
+                    "customerId": "t057-c1-8d5d0117",
+                    "subscriptionId": "t057-s1-8d5d0117"
+                }
+            }
+        },
+        {
+            "receivedAt": "2026-12-10T07:13:33Z",
+            "verified": true,
+            "webhookId": "webhook-01a25ecc-d937-7552-90f3-7b27f409806e",
+            "body": {
+                "type": "Invoice.Canceled",
+                "timestamp": "2026-12-10T07:13:32.983089Z",
+                "data": {
+                    "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e",
+                    "invoiceId": "inv-01a25ecc-d0b2-7506-8c6a-72a2c5676f8c",
+                    "customerId": "t057-c1-8d5d0117",
+                    "subscriptionId": "t057-s1-8d5d0117"
+                }
+            }
+        },
+        {
+            "receivedAt": "2026-12-10T07:13:35Z",
+            "verified": true,
+            "webhookId": "webhook-01a25ecc-e1e3-771b-9476-37b61274800f",
+            "body": {
+                "type": "Invoice.Regenerated",
+                "timestamp": "2026-12-10T07:13:35.203005Z",
+                "data": {
+                    "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e",
+                    "invoiceId": "inv-01a25ecc-e1e1-7307-92cb-21cc868e0b6e",
+                    "customerId": "t057-c1-8d5d0117",
+                    "subscriptionId": "t057-s1-8d5d0117",
+                    "originalInvoiceId": "inv-01a25ecc-d0b2-7506-8c6a-72a2c5676f8c"
+                }
+            }
+        },
+        {
+            "receivedAt": "2026-12-10T07:13:35Z",
+            "verified": true,
+            "webhookId": "webhook-01a25ecc-e361-7357-824d-43555ee693db",
+            "body": {
+                "type": "Invoice.Paid",
+                "timestamp": "2026-12-10T07:13:35.585714Z",
+                "data": {
+                    "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e",
+                    "invoiceId": "inv-01a25ecc-e1e1-7307-92cb-21cc868e0b6e",
+                    "customerId": "t057-c1-8d5d0117",
+                    "subscriptionId": "t057-s1-8d5d0117"
+                }
+            }
+        },
+        {
+            "receivedAt": "2026-12-10T07:13:51Z",
+            "verified": true,
+            "webhookId": "msg-01a25ecd-20e9-d3d6-6640-ba8a2c30fd6e",
+            "body": {
+                "type": "Transaction.Cancelled",
+                "timestamp": "2026-12-10T07:13:51.302583356Z",
+                "data": {
+                    "transactionId": "01a25ecc-6042-9b88-f7ba-c3021ce25e5a",
+                    "paymentId": "01a25ecc5ff1734ca5ed91ffef608018",
+                    "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e",
+                    "cancellationId": "01a25ecd-1f98-a00c-19fe-9964da38290f"
+                }
+            }
+        },
+        {
+            "receivedAt": "2026-12-10T07:13:51Z",
+            "verified": true,
+            "webhookId": "webhook-01a25ecd-212e-7745-8156-fbac3ae5c697",
+            "body": {
+                "type": "Invoice.PaymentRefunded",
+                "timestamp": "2026-12-10T07:13:51.406454Z",
+                "data": {
+                    "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e",
+                    "invoiceId": "inv-01a25ecc-5ff1-734c-a5ed-91ffef608018",
+                    "customerId": "t057-c1-8d5d0117",
+                    "subscriptionId": "t057-s1-8d5d0117"
+                }
+            }
+        },
+        {
+            "receivedAt": "2026-12-10T07:14:04Z",
+            "verified": true,
+            "webhookId": "webhook-01a25ecd-5189-7679-a972-3d8fc83bd949",
+            "body": {
+                "type": "Invoice.PaymentFailed",
+                "timestamp": "2026-12-10T07:14:03.785467Z",
+                "data": {
+                    "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e",
+                    "invoiceId": "inv-01a25ecd-5175-764c-ade5-24cad31107e2",
+                    "customerId": "t057-c1-8d5d0117",
+                    "subscriptionId": "t057-s1-8d5d0117"
+                }
+            }
+        },
+        {
+            "receivedAt": "2026-12-10T07:14:06Z",
+            "verified": true,
+            "webhookId": "webhook-01a25ecd-5a9b-7196-8f41-5314d7010ff9",
+            "body": {
+                "type": "Customer.PaymentMethodRevoked",
+                "timestamp": "2026-12-10T07:14:06.107942Z",
+                "data": {
+                    "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e",
+                    "customerId": "t057-c1-8d5d0117"
+                }
+            }
+        },
+        {
+            "receivedAt": "2026-12-10T07:15:12Z",
+            "verified": true,
+            "webhookId": "msg-01a25ece-5dab-9bcc-26f6-7e7cf43d5236",
+            "body": {
+                "type": "BillingKey.Issued",
+                "timestamp": "2026-12-10T07:15:12.396392594Z",
+                "data": {
+                    "billingKey": "[REDACTED]",
+                    "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e"
+                }
+            }
+        },
+        {
+            "receivedAt": "2026-12-10T07:15:12Z",
+            "verified": true,
+            "webhookId": "webhook-01a25ece-5e3e-77a6-ad4f-ae0ccad442c3",
+            "body": {
+                "type": "Customer.PaymentMethodRegistered",
+                "timestamp": "2026-12-10T07:15:12.574388Z",
+                "data": {
+                    "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e",
+                    "customerId": "t057-c4-8d5d0117"
+                }
+            }
+        },
+        {
+            "receivedAt": "2026-12-10T07:15:12Z",
+            "verified": true,
+            "webhookId": "webhook-01a25ece-5e3c-717e-96d2-00230e7aea31",
+            "body": {
+                "type": "Customer.Created",
+                "timestamp": "2026-12-10T07:15:12.572716Z",
+                "data": {
+                    "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e",
+                    "customerId": "t057-c4-8d5d0117"
+                }
+            }
+        },
+        {
+            "receivedAt": "2026-12-10T07:15:12Z",
+            "verified": true,
+            "webhookId": "msg-01a25ece-5f76-e692-cdbb-8fd09a3f3e8e",
+            "body": {
+                "type": "BillingKey.Deleted",
+                "timestamp": "2026-12-10T07:15:12.853318664Z",
+                "data": {
+                    "billingKey": "[REDACTED]",
+                    "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e"
+                }
+            }
+        },
+        {
+            "receivedAt": "2026-12-10T07:15:48Z",
+            "verified": true,
+            "webhookId": "msg-01a25ece-eaf2-a342-12e7-f8484db0432c",
+            "body": {
+                "type": "BillingKey.Issued",
+                "timestamp": "2026-12-10T07:15:48.570078359Z",
+                "data": {
+                    "billingKey": "[REDACTED]",
+                    "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e"
+                }
+            }
+        },
+        {
+            "receivedAt": "2026-12-10T07:15:49Z",
+            "verified": true,
+            "webhookId": "webhook-01a25ece-ebea-75be-a020-0d18dcec2365",
+            "body": {
+                "type": "Customer.PaymentMethodRegistered",
+                "timestamp": "2026-12-10T07:15:48.842698Z",
+                "data": {
+                    "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e",
+                    "customerId": "t057-c3-8d5d0117"
+                }
+            }
+        },
+        {
+            "receivedAt": "2026-12-10T07:15:49Z",
+            "verified": true,
+            "webhookId": "webhook-01a25ece-ebe9-709a-81a8-869eb65b6b5d",
+            "body": {
+                "type": "Customer.Created",
+                "timestamp": "2026-12-10T07:15:48.841189Z",
+                "data": {
+                    "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e",
+                    "customerId": "t057-c3-8d5d0117"
+                }
+            }
+        },
+        {
+            "receivedAt": "2026-12-10T07:15:49Z",
+            "verified": true,
+            "webhookId": "webhook-01a25ece-eca9-756f-a970-9712d796df44",
+            "body": {
+                "type": "Subscription.Created",
+                "timestamp": "2026-12-10T07:15:49.033973Z",
+                "data": {
+                    "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e",
+                    "customerId": "t057-c3-8d5d0117",
+                    "subscriptionId": "t057-s3-8d5d0117"
+                }
+            }
+        },
+        {
+            "receivedAt": "2026-12-10T07:15:49Z",
+            "verified": true,
+            "webhookId": "webhook-01a25ece-ee14-7577-995a-aa3e0642cddd",
+            "body": {
+                "type": "Invoice.Paid",
+                "timestamp": "2026-12-10T07:15:49.396988Z",
+                "data": {
+                    "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e",
+                    "invoiceId": "inv-01a25ece-ecc0-76e9-9aac-e693c10a92d8",
+                    "customerId": "t057-c3-8d5d0117",
+                    "subscriptionId": "t057-s3-8d5d0117"
+                }
+            }
+        },
+        {
+            "receivedAt": "2026-12-10T07:15:49Z",
+            "verified": true,
+            "webhookId": "webhook-01a25ece-ee29-732f-8890-e46ca23acc29",
+            "body": {
+                "type": "Subscription.Activated",
+                "timestamp": "2026-12-10T07:15:49.417493Z",
+                "data": {
+                    "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e",
+                    "customerId": "t057-c3-8d5d0117",
+                    "subscriptionId": "t057-s3-8d5d0117"
+                }
+            }
+        },
+        {
+            "receivedAt": "2026-12-10T07:16:11Z",
+            "verified": true,
+            "webhookId": "webhook-01a25ecf-4527-725c-8817-d38e977734b8",
+            "body": {
+                "type": "Subscription.Updated",
+                "timestamp": "2026-12-10T07:16:11.687180Z",
+                "data": {
+                    "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e",
+                    "customerId": "t057-c3-8d5d0117",
+                    "subscriptionId": "t057-s3-8d5d0117"
+                }
+            }
+        },
+        {
+            "receivedAt": "2026-12-10T15:00:05Z",
+            "verified": true,
+            "webhookId": "webhook-01a26077-f802-779e-9ab3-d47941605f01",
+            "body": {
+                "type": "Subscription.Ended",
+                "timestamp": "2026-12-10T15:00:04.738464Z",
+                "data": {
+                    "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e",
+                    "customerId": "t057-c3-8d5d0117",
+                    "subscriptionId": "t057-s3-8d5d0117"
+                }
+            }
+        },
+        {
+            "receivedAt": "2026-12-10T16:30:40Z",
+            "verified": true,
+            "webhookId": "webhook-01a260ca-e6a0-77bd-b188-59fee871529d",
+            "body": {
+                "type": "Subscription.Ended",
+                "timestamp": "2026-12-10T16:30:39.776379Z",
+                "data": {
+                    "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e",
+                    "customerId": "t057-c1-8d5d0117",
+                    "subscriptionId": "t057-s1-8d5d0117"
+                }
+            }
+        }
+    ]
+}
