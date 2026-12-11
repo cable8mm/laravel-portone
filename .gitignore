@@ -15,3 +15,5 @@
 /probes/*.jsonl
 /probes/*.local.json
 /probes/*.lock
+/probes/*/*.local.json
+/probes/*/*.local.jsonl

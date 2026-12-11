@@ -1,0 +1,3 @@
+# Observations
+
+- [2026-12-10-subscription-billing](2026-12-10-subscription-billing.md): T-057, done. Invoice payments send Invoice.Paid but no Transaction.Paid; failed invoices leave the subscription ACTIVE; retries keep the invoiceId and paymentId, and a retry without a billing key is refused synchronously (409) without a webhook; Invoice.Canceled, Invoice.Regenerated (with originalInvoiceId), and Invoice.PaymentRefunded recorded; test-mode invoice lists omit charge-test invoices; endDate ends the subscription at 00:00 KST of that date with Subscription.Ended (END_DATE_REACHED) and no invoice.

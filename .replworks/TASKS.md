@@ -652,7 +652,7 @@
     - CHANGELOG.md is not edited by hand.
     - Tag v0.10.0 is released after CI passes.
 
-- [ ] T-057 Observe subscription billing, retry, and end
+- [x] T-057 Observe subscription billing, retry, and end
   - Satisfies: PRODUCT_SPEC.md External Systems "PortOne V2 subscriptions" U1, U2, U3, U4, U5, U7, U12
   - Depends on: cable8mm/portone-php v0.10.0
   - Blocked by: none (cloudflared tunnel webhook URL registered for webhook version 2024-04-25 on 2026-12-10)
@@ -667,7 +667,7 @@
     - The [UNVERIFIED] marks of U1 to U5, U7, and U12 are cleared only after human confirmation.
 
 - [ ] T-058 Observe subscription changes, quantities, and discounts
-  - Satisfies: PRODUCT_SPEC.md External Systems "PortOne V2 subscriptions" U6, U8, U9, U11
+  - Satisfies: PRODUCT_SPEC.md External Systems "PortOne V2 subscriptions open items" U6, U8, U9, U11
   - Depends on: T-057
   - External boundary: yes (verification task)
   - Acceptance criteria:
@@ -679,7 +679,7 @@
     - Report and index as T-057; the [UNVERIFIED] marks of U6, U8, U9, and U11 are cleared only after human confirmation.
 
 - [ ] T-059 Observe subscription pre-registration
-  - Satisfies: PRODUCT_SPEC.md External Systems "PortOne V2 subscriptions" U10
+  - Satisfies: PRODUCT_SPEC.md External Systems "PortOne V2 subscriptions open items" U10
   - Depends on: T-057
   - Blocked by: a human operating the browser subscription registration window
   - External boundary: yes (verification task, browser)
@@ -689,13 +689,14 @@
     - Report and index as T-057; the [UNVERIFIED] mark of U10 is cleared only after human confirmation.
 
 - [ ] T-060 Subscription storage and sync
-  - Satisfies: PRODUCT_SPEC.md Outputs (Customer record subscription_billing_key, Subscription item record), SCR-013 (EL-078, EL-080, EL-086, EL-097, EL-102), FR-065, FR-144, FR-172 to FR-174, FR-192, FR-194, ERR-028, ERR-031, AC-066, AC-134; TECH_STACK.md section 1 and section 3; ARCHITECTURE.md SF-17, CMP-24, CMP-25, CMP-30, CMP-32, AR-10, INV-24, RD-50, RD-54, RD-56, RD-58
+  - Satisfies: PRODUCT_SPEC.md Outputs (Customer record subscription_billing_key, Subscription item record), SCR-013 (EL-078, EL-080, EL-086, EL-097, EL-102), FR-065, FR-144, FR-172 to FR-174, FR-192, FR-194, ERR-028, ERR-031, AC-066, AC-134, AC-139; TECH_STACK.md section 1 and section 3; ARCHITECTURE.md SF-17, CMP-24, CMP-25, CMP-30, CMP-32, AR-10, INV-24, RD-50, RD-54, RD-56, RD-58
   - Depends on: T-057
   - External boundary: yes
   - Acceptance criteria:
     - A new migration drops and recreates the Subscription record table with the fields of EL-078, adds the Subscription item record table and subscription_billing_key of Customer records; existing subscription rows are not migrated (no Application uses them), and the published migrations of T-047 stay unchanged.
     - The self-billed classes (ChargeSubscriptionsCommand, ChargeSubscription, the period arithmetic of SubscriptionLifecycle) and their tests are removed.
     - FR-172 maps every PortOne field and status of a recorded subscription; FR-174 dispatches each event once; EL-097 continues after a failed record and exits with a failure code.
+    - FR-172 completes the Payment record of a PAID failed_invoice_id invoice and clears the retry fields (AC-139).
     - Mocks of PortOne subscription responses are traced to the T-057 observation or the PortOne OpenAPI document.
     - A live sync of the T-057 subscription through the Package matches PortOne, and a paid invoice with no Payment record gets one (RD-56).
     - EL-049 keeps satisfying FR-089 to FR-091.
@@ -712,12 +713,13 @@
     - Unit tests and static checks pass.
 
 - [ ] T-062 Subscription webhooks and retry
-  - Satisfies: PRODUCT_SPEC.md SCR-003 (subscription webhooks), SCR-011 (subscription source), EL-058, EL-084, EL-085, FR-039, FR-098, FR-099, FR-123, FR-164, FR-175 to FR-180, ERR-024, ERR-028, FLOW-007 steps 4 and 5, AC-034, AC-102, AC-119 to AC-123, AC-125, AC-136; ARCHITECTURE.md SF-4, SF-18, SF-21, CMP-07, CMP-10, CMP-26, CMP-27, INV-14, RD-52, RD-55
+  - Satisfies: PRODUCT_SPEC.md SCR-003 (subscription webhooks), SCR-011 (subscription source), EL-058, EL-084, EL-085, FR-039, FR-098, FR-099, FR-123, FR-164, FR-175 to FR-180, ERR-024, ERR-028, FLOW-007 steps 4 and 5, AC-034, AC-102, AC-119 to AC-123, AC-125, AC-136, AC-138; ARCHITECTURE.md SF-4, SF-18, SF-21, CMP-07, CMP-10, CMP-26, CMP-27, INV-14, RD-52, RD-55
   - Depends on: T-061
   - External boundary: yes
   - Acceptance criteria:
     - Customer.PaymentMethodRevoked, Subscription, and Invoice webhooks change records only by FR-175 to FR-178; a repeated webhook-id changes nothing.
     - Invoice.Paid creates and completes one Payment record with for_subscription true; three failures and retries follow EL-058, and the next failure cancels at PortOne and expires the record.
+    - A retry refused by PortOne with an error response counts as a failed invoice payment and completes the job (AC-138).
     - EL-075 refuses the subscription_billing_key of a Billable model with an INCOMPLETE, ACTIVE, PAST_DUE, or PAUSED subscription.
     - Live: a paid invoice and a failed invoice of a Package subscription arrive through the cloudflared tunnel and produce the recorded records and events; EL-085 retries the failed invoice once.
     - Unit tests and static checks pass.

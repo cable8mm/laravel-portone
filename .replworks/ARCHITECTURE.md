@@ -186,7 +186,7 @@ Runs inside the exclusive access of SF-2 or SF-7, after the lookup reported paid
 
 1. Under the per-record lock of the Subscription record, CMP-25 asks CMP-08 for the subscription and its invoices.
 2. CMP-24 maps the PortOne status (FR-173) and names the events of the difference between the stored and the new values (FR-174).
-3. CMP-32 overwrites the mirrored fields and replaces the Subscription item records; for each PAID invoice whose payment has no PAID Payment record, CMP-25 runs SF-18 step 2 (RD-56).
+3. When failed_invoice_id is set, CMP-25 asks CMP-08 for that invoice and, when it is PAID, runs SF-18 step 2 for it before the status is mapped. CMP-32 overwrites the mirrored fields and replaces the Subscription item records; for each PAID invoice whose payment has no PAID Payment record, CMP-25 runs SF-18 step 2 (RD-56).
 4. CMP-22 dispatches the subscription events after commit.
 
 ### SF-18 Invoice webhooks (FR-176 to FR-178)
@@ -212,7 +212,7 @@ Runs inside the exclusive access of SF-2 or SF-7, after the lookup reported paid
 ### SF-21 Retry (EL-084, EL-085; FR-179, FR-180)
 
 1. EL-084 -> CMP-26 selects PAST_DUE records whose next_retry_at is due across all Billable references (RD-50) and queues one EL-085 each, contacting nobody.
-2. EL-085 -> CMP-25 takes the per-record lock, re-reads the record, and when it is still due asks CMP-08 to retry failed_invoice_id and sets next_retry_at null. The outcome arrives by SF-18.
+2. EL-085 -> CMP-25 takes the per-record lock, re-reads the record, and when it is still due asks CMP-08 to retry failed_invoice_id and sets next_retry_at null. The outcome arrives by SF-18; a PortOne error response is handled as SF-18 step 3 for failed_invoice_id.
 
 ## Components
 
@@ -828,7 +828,8 @@ Steps 3 to 5 happen only when the record is PAID, PARTIALLY_CANCELLED, AMOUNT_MI
 | concurrent Customer creation                                         | CMP-04            | CMP-04                        | one record                                                                            | callers converge                                                   |
 | PortOne failure while handling a Subscription or Invoice webhook | CMP-08 | CMP-10 (FR-100) | rolled back; Webhook record failed | PortOne redelivery, WebhookFailed |
 | failure after createSubscription in EL-079 (FR-171) | CMP-25 | CMP-25 | Subscription record kept; no cancelSubscription | Developer (exception); completed by SF-17 |
-| retrySubscriptionInvoice refused (FR-180) | CMP-08 | CMP-27 | none | queue (job failure) |
+| retrySubscriptionInvoice refused with an error response (FR-180) | CMP-08 | CMP-25 | counted as a failed invoice payment (SF-18 step 3) | SubscriptionRenewalFailed or SubscriptionExpired |
+| retrySubscriptionInvoice fails without a PortOne response (FR-180) | CMP-08 | CMP-27 | none | queue (job failure) |
 | one record fails in EL-097 (FR-192) | CMP-25 | CMP-30 | that record unchanged | failure exit code |
 
 Known divergence (refund, post-acceptance write failure), full rule in RD-11:
@@ -948,6 +949,6 @@ Each entry: what was ambiguous, what was decided, why. Entries marked **owner-co
 - RD-53 (superseded by RD-54): Ambiguous: a re-run of a renewal charging a period twice. PortOne bills each period once.
 - RD-54 (owner-confirmed, 2026-12-10): Ambiguous: who bills subscriptions. Decided: PortOne subscriptions bill each period; the Package mirrors them and retries FAILED invoices with retrySubscriptionInvoice on the EL-058 schedule because PortOne does not retry. Why: the Package follows PortOne's own features; no production Application used the self-billed subscriptions.
 - RD-55 (owner-confirmed, 2026-12-10): Ambiguous: AR-06 forbids unscoped lookup, but Subscription and Invoice webhooks carry only PortOne ids. Decided: CMP-32 offers one lookup by portone_subscription_id, used only by CMP-25 for webhooks; every later step uses the record's own Billable reference. Why: mirrors RD-47.
-- RD-56 (owner-confirmed, 2026-12-10): Ambiguous: a missed Invoice.Paid webhook leaves a paid period without a Payment record. Decided: SF-17 reads the subscription's invoices and creates the missing Payment records, so EL-097 and every later sync recover it. Why: PortOne webhooks are at-least-once but not guaranteed to arrive.
+- RD-56 (owner-confirmed, 2026-12-10): Ambiguous: a missed Invoice.Paid webhook leaves a paid period without a Payment record. Decided: SF-17 reads the subscription's invoices and creates the missing Payment records, so EL-097 and every later sync recover it. Why: PortOne webhooks are at-least-once but not guaranteed to arrive. Amended (owner-confirmed, 2026-12-11): SF-17 also reads the failed_invoice_id invoice by id, because T-057 observed that the test-environment invoice lists omit every invoice after the first.
 - RD-57 (owner-confirmed, 2026-12-10): Ambiguous: where product, discount, and invoice email template operations live. Decided: CMP-31, outside any Billable scope, writing no record. Why: they are store-wide PortOne settings.
 - RD-58 (owner-confirmed, 2026-12-10): Ambiguous: FR-194 requires exclusive access of a Subscription record across PortOne requests. Decided: CMP-25 holds the per-record lock of TECH_STACK.md for the whole of each SF-17 to SF-21 run, independent of units of work; writes happen in a unit of work inside it. Why: a unit of work cannot stay open across PortOne requests, and concurrent syncs must not interleave.
