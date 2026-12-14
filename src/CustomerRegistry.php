@@ -83,6 +83,17 @@ class CustomerRegistry
         }
     }
 
+    /**
+     * PortOne 구독 고객에 등록한 빌링키 기록을 고객 기록의 subscription_billing_key로 저장한다(FR-169).
+     *
+     * @param  Model  $billable  고객 기록이 있는 Billable 모델
+     * @param  int  $billingKeyId  빌링키 기록의 키
+     */
+    public function setSubscriptionBillingKey(Model $billable, int $billingKeyId): void
+    {
+        $this->query($billable)->update(['subscription_billing_key_id' => $billingKeyId]);
+    }
+
     /** @return Builder<Customer> Billable 범위로 좁힌 고객 쿼리 */
     private function query(Model $billable): Builder
     {

@@ -116,6 +116,12 @@ class SubscriptionLifecycle
             $events[] = [SubscriptionEnded::class];
         }
 
+        // A record without items has never been mirrored: its first sync fills it in as part of its creation, so the
+        // items, the invoice email setting, and the discounts it gets then are not changes (FR-170, FR-190).
+        if ($before['items'] === []) {
+            return $events;
+        }
+
         if ($before['items'] !== $after['items'] || $before['send_invoice_email'] !== $after['send_invoice_email']) {
             $events[] = [SubscriptionUpdated::class];
         }

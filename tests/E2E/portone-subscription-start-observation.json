@@ -1,0 +1,43 @@
+{
+	"recordedAt": "2026-12-14T11:16:50+00:00",
+	"client": "cable8mm/portone-php through cable8mm/laravel-portone",
+	"subscription": {
+		"portoneStatus": "ACTIVE",
+		"recordStatus": "ACTIVE",
+		"interval": "1 MONTH",
+		"items": [
+			{
+				"productId": "t061-p1-fe3b351e",
+				"quantity": 1
+			},
+			{
+				"productId": "t061-p2-fe3b351e",
+				"quantity": 2
+			}
+		],
+		"recordItems": [
+			{
+				"productId": "t061-p1-fe3b351e",
+				"quantity": 1
+			},
+			{
+				"productId": "t061-p2-fe3b351e",
+				"quantity": 2
+			}
+		],
+		"sendInvoiceEmail": false
+	},
+	"firstInvoice": {
+		"status": "PAID",
+		"sequence": 1,
+		"totalAmount": 5000,
+		"paymentStatus": "PAID",
+		"paymentRecordStatus": "PAID",
+		"forSubscription": true
+	},
+	"events": [
+		"SubscriptionStarted ACTIVE",
+		"PaymentCompleted"
+	],
+	"unknownCoupon": "InvalidCouponException before any write (SUBSCRIPTION_DISCOUNT_NOT_FOUND)"
+}

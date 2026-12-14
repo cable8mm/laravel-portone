@@ -13,6 +13,13 @@ use Cable8mm\PortonePhp\Exception\PortOneException;
 interface SubscriptionGateway
 {
     /**
+     * PortOne 요청을 보낼 수 있는지(API Secret 설정) 확인한다. 아무 요청도 보내지 않는다.
+     *
+     * @throws ConfigurationException API Secret이 설정되지 않았을 때
+     */
+    public function assertConfigured(): void;
+
+    /**
      * PortOne 구독 1건(getSubscription의 subscription)을 반환한다.
      *
      * @param  string  $subscriptionId  PortOne 구독 ID
@@ -44,4 +51,42 @@ interface SubscriptionGateway
      * @throws PortOneException PortOne이 요청을 거절했을 때(원문 그대로)
      */
     public function subscriptionInvoices(string $subscriptionId): array;
+
+    /**
+     * PortOne 구독 할인 1건(getSubscriptionDiscount의 discount)을 반환한다. 보관된 할인도 반환한다.
+     *
+     * @param  string  $discountId  PortOne 구독 할인 ID
+     * @return array<string, mixed>
+     *
+     * @throws ConfigurationException API Secret이 설정되지 않았을 때(요청 없음)
+     * @throws PortOneException PortOne이 요청을 거절했을 때(원문 그대로). 없는 할인은 SUBSCRIPTION_DISCOUNT_NOT_FOUND
+     */
+    public function discount(string $discountId): array;
+
+    /**
+     * PortOne 구독 고객을 등록하거나 갱신하고 빌링키를 등록한다(createSubscriptionCustomer).
+     *
+     * @param  string  $customerId  고객 ID
+     * @param  string  $name  고객명
+     * @param  string|null  $email  청구서 이메일을 받을 주소, null이면 보내지 않는다
+     * @param  string  $billingKey  평문 빌링키
+     *
+     * @throws ConfigurationException API Secret이 설정되지 않았을 때(요청 없음)
+     * @throws PortOneException PortOne이 요청을 거절했을 때(원문 그대로)
+     */
+    public function createSubscriptionCustomer(string $customerId, string $name, ?string $email, #[\SensitiveParameter] string $billingKey): void;
+
+    /**
+     * 구독 고객에게 구독을 만들고 그 구독(createSubscription의 subscription)을 반환한다.
+     *
+     * @param  string  $customerId  고객 ID
+     * @param  list<array{productId: string, quantity: int}>  $items  구독 항목
+     * @param  list<array<string, mixed>>  $discounts  붙일 할인(discountId, appliesTo, duration)
+     * @param  bool|null  $sendInvoiceEmail  청구서 이메일 발송 여부, null이면 이 필드를 보내지 않는다(PortOne 기본값)
+     * @return array<string, mixed>
+     *
+     * @throws ConfigurationException API Secret이 설정되지 않았을 때(요청 없음)
+     * @throws PortOneException PortOne이 요청을 거절했을 때(원문 그대로)
+     */
+    public function createSubscription(string $customerId, array $items, array $discounts, ?bool $sendInvoiceEmail): array;
 }

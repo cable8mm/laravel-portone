@@ -648,49 +648,6 @@ class SingleSubscriptionSyncUser extends SubscriptionSyncUser
     }
 }
 
-final class FakeSubscriptionGateway implements SubscriptionGateway
-{
-    /** @var array<string, array<string, mixed>> */
-    public array $subscriptions = [];
-
-    /** @var array<string, array<string, mixed>> */
-    public array $invoices = [];
-
-    /** @var array<string, list<array<string, mixed>>> */
-    public array $lists = [];
-
-    /** @var array<string, Throwable> */
-    public array $failures = [];
-
-    /** @var list<string> */
-    public array $requests = [];
-
-    public function subscription(string $subscriptionId): array
-    {
-        $this->requests[] = 'getSubscription '.$subscriptionId;
-
-        if (isset($this->failures['getSubscription'])) {
-            throw $this->failures['getSubscription'];
-        }
-
-        return $this->subscriptions[$subscriptionId] ?? throw new UnknownException('getSubscription', 'PortOne returned an error response.', 404, '{"type":"SUBSCRIPTION_NOT_FOUND"}', null, 'SUBSCRIPTION_NOT_FOUND');
-    }
-
-    public function subscriptionInvoice(string $invoiceId): array
-    {
-        $this->requests[] = 'getSubscriptionInvoice '.$invoiceId;
-
-        return $this->invoices[$invoiceId] ?? throw new \LogicException('The test set no invoice '.$invoiceId);
-    }
-
-    public function subscriptionInvoices(string $subscriptionId): array
-    {
-        $this->requests[] = 'getSubscriptionInvoices '.$subscriptionId;
-
-        return $this->lists[$subscriptionId] ?? [];
-    }
-}
-
 final class SyncBillingKeyGateway implements BillingKeyGateway
 {
     /** @var list<list<string>> */

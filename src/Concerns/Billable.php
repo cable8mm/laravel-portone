@@ -12,6 +12,7 @@ use Cable8mm\LaravelPortone\Exceptions\BillingKeyNotIssuedException;
 use Cable8mm\LaravelPortone\Exceptions\ConfigurationException;
 use Cable8mm\LaravelPortone\Exceptions\DuplicatePaymentException;
 use Cable8mm\LaravelPortone\Exceptions\InvalidBillingKeyException;
+use Cable8mm\LaravelPortone\Exceptions\InvalidCouponException;
 use Cable8mm\LaravelPortone\Exceptions\InvalidPaymentStatusException;
 use Cable8mm\LaravelPortone\Exceptions\InvalidRefundAmountException;
 use Cable8mm\LaravelPortone\Exceptions\PaymentNotFoundException;
@@ -245,5 +246,50 @@ trait Billable
     public function subscriptions(): MorphMany
     {
         return app(SubscriptionOperations::class)->subscriptions($this);
+    }
+
+    /**
+     * 빌링키를 PortOne 구독 고객에 등록하고 PortOne 구독을 시작한다. 첫 청구서는 PortOne이 바로 결제한다.
+     *
+     * 이름·항목·빌링키·쿠폰을 모두 확인한 뒤에야 PortOne에 쓰는 요청을 보낸다. 구독이 만들어진 뒤의 단계가 실패해도
+     * PortOne 구독과 구독 기록은 남고, 나중의 웹훅이나 portone:sync-subscriptions가 기록을 채운다.
+     *
+     * @param  string  $issueId  이 모델의 ISSUED 빌링키 기록의 Issue ID
+     * @param  string  $name  구독 이름(빈 문자열 불가)
+     * @param  array<array-key, mixed>  $items  상품 ID => 수량, 또는 키 없는 상품 ID(수량 1)
+     * @param  array<array-key, mixed>  $coupons  Coupon 목록
+     * @param  bool|null  $sendInvoiceEmail  PortOne 청구서 이메일 발송 여부, null이면 PortOne 기본값
+     * @return Subscription 시작한 구독 기록
+     *
+     * @throws \InvalidArgumentException 이름이 비었거나, 항목이 없거나, 수량이 1보다 작을 때(요청 없음)
+     * @throws InvalidBillingKeyException 빌링키 기록이 이 모델의 ISSUED 기록이 아닐 때(요청 없음)
+     * @throws InvalidCouponException 쿠폰의 할인이 없거나, 보관되었거나, 사용 기한이 지났을 때
+     * @throws ConfigurationException API Secret이 설정되지 않았을 때
+     * @throws PortOneException PortOne이 요청을 거절했을 때(원문 그대로)
+     */
+    public function subscribe(string $issueId, string $name, array $items, array $coupons = [], ?bool $sendInvoiceEmail = null): Subscription
+    {
+        return app(SubscriptionOperations::class)->subscribe($this, $issueId, $name, $items, $coupons, $sendInvoiceEmail);
+    }
+
+    /**
+     * PortOne 구독 고객 이름. 기본값은 모델의 name 속성이고, 비었으면 고객 ID이다. 재정의할 수 있다.
+     */
+    public function portoneCustomerName(): string
+    {
+        $name = $this->getAttribute('name');
+
+        return is_string($name) && $name !== '' ? $name : $this->createOrGetPortOneCustomerId();
+    }
+
+    /**
+     * PortOne 구독 고객 이메일. PortOne은 이 주소로 청구서 이메일을 보낸다. 기본값은 모델의 email 속성이고,
+     * 없으면 null이다. 재정의할 수 있다.
+     */
+    public function portoneCustomerEmail(): ?string
+    {
+        $email = $this->getAttribute('email');
+
+        return is_string($email) && $email !== '' ? $email : null;
     }
 }

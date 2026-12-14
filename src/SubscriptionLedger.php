@@ -35,6 +35,27 @@ class SubscriptionLedger
     }
 
     /**
+     * PortOne 구독을 거울처럼 담을 구독 기록을 INCOMPLETE로 만든다. 나머지 필드는 구독 동기화가 채운다(FR-170).
+     *
+     * @param  Model  $billable  구독을 소유할 Billable 모델
+     * @param  string  $portoneSubscriptionId  PortOne 구독 ID
+     * @param  string  $name  구독 이름
+     */
+    public function create(Model $billable, string $portoneSubscriptionId, string $name): Subscription
+    {
+        $key = $billable->getKey();
+
+        return Subscription::query()->create([
+            'billable_type' => $billable->getMorphClass(),
+            'billable_id' => is_int($key) || is_string($key) ? (string) $key : throw new \InvalidArgumentException('A Billable model must have a string or integer key.'),
+            'portone_subscription_id' => $portoneSubscriptionId,
+            'name' => $name,
+            'status' => 'INCOMPLETE',
+            'discounts' => [],
+        ]);
+    }
+
+    /**
      * 키로 구독 기록을 찾는다.
      *
      * @param  int  $subscriptionId  구독 기록의 키
