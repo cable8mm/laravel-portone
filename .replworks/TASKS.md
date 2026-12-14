@@ -637,7 +637,7 @@
     - CHANGELOG.md is not edited by hand.
     - Tag v0.7.4 is released after CI passes; it adds no breaking change to v0.7.3.
 
-- [ ] T-056 README and release v0.10.0
+- [x] T-056 README and release v0.10.0
   - Satisfies: PRODUCT_SPEC.md Purpose (easy-payment methods), External Systems "Easy payment methods"; TECH_STACK.md section 6
   - Depends on: T-044, T-051, T-066
   - External boundary: no
