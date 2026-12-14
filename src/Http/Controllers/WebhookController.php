@@ -14,12 +14,16 @@ use Cable8mm\LaravelPortone\Exceptions\PaymentNotFoundException;
 use Cable8mm\LaravelPortone\Exceptions\PaymentNotPaidException;
 use Cable8mm\LaravelPortone\PaymentOperations;
 use Cable8mm\LaravelPortone\PortOneWebhookVerifier;
+use Cable8mm\LaravelPortone\SubscriptionOperations;
 use Cable8mm\LaravelPortone\WebhookLog;
 use Cable8mm\PortonePhp\Exception\PortOneException;
 use Cable8mm\PortonePhp\Exception\WebhookVerificationException;
 use Cable8mm\PortonePhp\Webhook\UnrecognizedWebhook;
 use Cable8mm\PortonePhp\Webhook\Webhook;
 use Cable8mm\PortonePhp\Webhook\WebhookBillingKey;
+use Cable8mm\PortonePhp\Webhook\WebhookCustomer;
+use Cable8mm\PortonePhp\Webhook\WebhookInvoice;
+use Cable8mm\PortonePhp\Webhook\WebhookSubscription;
 use Cable8mm\PortonePhp\Webhook\WebhookTransaction;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -30,8 +34,8 @@ use Illuminate\Http\Response;
  * 원문(raw body)으로 서명을 검증한 뒤, 어떤 효과보다 먼저 webhook-id의 웹훅 기록을 남기고(WebhookLog),
  * 처음 처리하는 webhook-id만 처리한다. Transaction.Paid면 결제 ID로 결제를 확정하고, 취소 웹훅(Transaction.Cancelled·
  * Transaction.PartialCancelled)이면 PortOne을 조회해 취소 상태를 맞춘다(둘 다 source webhook). BillingKey.Issued·BillingKey.Deleted는
- * 빌링키 기록을 ISSUED·DELETED로 바꾼다. 그 밖의 종류는 레코드를
- * 건드리지 않는다. 효과와 처리 완료 표시는 한 트랜잭션이며, 커밋 뒤 결제 이벤트, 이어서 WebhookReceived를 발송한다.
+ * 빌링키 기록을 ISSUED·DELETED로 바꾼다. Subscription·Invoice 웹훅은 그 구독 기록에, Customer.PaymentMethodRevoked는 그
+ * 고객 기록에 적용한다(FR-175 to FR-178). 그 밖의 종류는 레코드를 건드리지 않는다. 효과와 처리 완료 표시는 한 트랜잭션이며, 커밋 뒤 결제 이벤트, 이어서 WebhookReceived를 발송한다.
  * 이미 처리된 webhook-id는 아무것도 하지 않고 200을 반환한다. 설정 누락이나 PortOne 예외로 처리가 실패하면 효과를
  * 롤백하고 기록을 실패로 표시한 뒤 WebhookFailed만 발송하고 예외를 전파해 PortOne이 다시 보내게 한다.
  * 성공 200(빈 응답), 검증 실패 400, Secret 미설정 500을 반환한다.
@@ -45,11 +49,12 @@ final class WebhookController
      * @param  PortOneWebhookVerifier  $verifier  서명 검증기
      * @param  PaymentOperations  $operations  결제 확정과 취소 동기화
      * @param  WebhookLog  $log  webhook-id별 웹훅 기록
+     * @param  SubscriptionOperations  $subscriptions  구독·청구서·고객 웹훅 처리
      * @return Response 빈 응답 (200 검증 성공, 400 검증 실패, 500 Secret 미설정)
      *
      * @throws ConfigurationException|PortOneException 처리가 실패했을 때(WebhookFailed 발송 뒤)
      */
-    public function __invoke(Request $request, PortOneWebhookVerifier $verifier, PaymentOperations $operations, WebhookLog $log): Response
+    public function __invoke(Request $request, PortOneWebhookVerifier $verifier, PaymentOperations $operations, WebhookLog $log, SubscriptionOperations $subscriptions): Response
     {
         $secret = config('portone.webhook_secret');
 
@@ -82,7 +87,7 @@ final class WebhookController
                 $webhookId,
                 $type,
                 $this->recordedBody($webhook, $request->getContent()),
-                fn () => $this->applyEffect($webhook, $operations),
+                fn () => $this->applyEffect($webhook, $operations, $subscriptions),
             );
         } catch (ConfigurationException|PortOneException $exception) {
             $log->markFailed($webhookId, $exception);
@@ -122,7 +127,7 @@ final class WebhookController
      */
     private function type(Webhook $webhook): string
     {
-        if ($webhook instanceof WebhookTransaction || $webhook instanceof WebhookBillingKey) {
+        if ($webhook instanceof WebhookTransaction || $webhook instanceof WebhookBillingKey || $webhook instanceof WebhookSubscription || $webhook instanceof WebhookInvoice || $webhook instanceof WebhookCustomer) {
             return $webhook->type;
         }
 
@@ -140,9 +145,30 @@ final class WebhookController
      *
      * @param  Webhook  $webhook  검증된 포트원 웹훅 객체
      * @param  PaymentOperations  $operations  결제 확정과 취소 동기화
+     * @param  SubscriptionOperations  $subscriptions  구독·청구서·고객 웹훅 처리
      */
-    private function applyEffect(Webhook $webhook, PaymentOperations $operations): void
+    private function applyEffect(Webhook $webhook, PaymentOperations $operations, SubscriptionOperations $subscriptions): void
     {
+        if ($webhook instanceof WebhookSubscription) {
+            $subscriptions->applySubscriptionWebhook($webhook->data->subscriptionId);
+
+            return;
+        }
+
+        if ($webhook instanceof WebhookInvoice) {
+            $subscriptions->applyInvoiceWebhook($webhook->type, $webhook->data->invoiceId, $webhook->data->subscriptionId);
+
+            return;
+        }
+
+        if ($webhook instanceof WebhookCustomer) {
+            if ($webhook->type === 'Customer.PaymentMethodRevoked') {
+                $subscriptions->applyPaymentMethodRevoked($webhook->data->customerId);
+            }
+
+            return;
+        }
+
         if ($webhook instanceof WebhookBillingKey) {
             $operations->applyBillingKeyWebhook($webhook->type, $webhook->data->billingKey);
 

@@ -94,6 +94,17 @@ class CustomerRegistry
         $this->query($billable)->update(['subscription_billing_key_id' => $billingKeyId]);
     }
 
+    /**
+     * 고객 ID의 고객 기록에서 subscription_billing_key를 비운다(Customer.PaymentMethodRevoked, FR-175). 기록이 없으면
+     * 아무것도 하지 않는다.
+     *
+     * @param  string  $customerId  PortOne 구독 고객 ID(고객 기록의 customer_id)
+     */
+    public function clearSubscriptionBillingKey(string $customerId): void
+    {
+        Customer::query()->where('customer_id', $customerId)->update(['subscription_billing_key_id' => null]);
+    }
+
     /** @return Builder<Customer> Billable 범위로 좁힌 고객 쿼리 */
     private function query(Model $billable): Builder
     {

@@ -14,6 +14,8 @@ use Cable8mm\LaravelPortone\Events\PaymentEvent;
 use Cable8mm\LaravelPortone\Events\PaymentExpired;
 use Cable8mm\LaravelPortone\Events\PaymentPartiallyRefunded;
 use Cable8mm\LaravelPortone\Events\PaymentRefunded;
+use Cable8mm\LaravelPortone\Events\SubscriptionEvent;
+use Cable8mm\LaravelPortone\Events\SubscriptionRenewalFailed;
 use Cable8mm\LaravelPortone\Events\WebhookReceived;
 use Cable8mm\LaravelPortone\Models\Payment;
 use Cable8mm\PortonePhp\Webhook\WebhookTransaction;
@@ -129,6 +131,26 @@ class WorkbenchServiceProvider extends ServiceProvider
                 ]);
             });
         }
+
+        Event::listen('Cable8mm\\LaravelPortone\\Events\\Subscription*', static function (string $name, array $payload) use ($observationDirectory): void {
+            $event = $payload[0] ?? null;
+
+            if (! $event instanceof SubscriptionEvent) {
+                return;
+            }
+
+            $request = app()->bound('request') ? request() : null;
+            $record = $event->subscription->fresh();
+
+            self::appendJsonLine($observationDirectory.'/subscription-events.jsonl', [
+                'event' => $event::class,
+                'portoneSubscriptionId' => $event->subscription->portone_subscription_id,
+                'webhookId' => $request?->headers->get('webhook-id'),
+                'recordStatus' => $record?->status,
+                'failedAttempts' => $record?->failed_attempts,
+                'attempt' => $event instanceof SubscriptionRenewalFailed ? $event->attempt : null,
+            ]);
+        });
 
         $this->app->make(Kernel::class)->pushMiddleware(RecordWebhookExchange::class);
     }

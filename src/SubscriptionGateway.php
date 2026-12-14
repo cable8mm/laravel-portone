@@ -89,4 +89,25 @@ interface SubscriptionGateway
      * @throws PortOneException PortOne이 요청을 거절했을 때(원문 그대로)
      */
     public function createSubscription(string $customerId, array $items, array $discounts, ?bool $sendInvoiceEmail): array;
+
+    /**
+     * PortOne 구독을 바로 끝낸다(cancelSubscription). PortOne은 구독을 ENDED로 바꾸고 Subscription.Ended를 보낸다(T-057).
+     *
+     * @param  string  $subscriptionId  PortOne 구독 ID
+     *
+     * @throws ConfigurationException API Secret이 설정되지 않았을 때(요청 없음)
+     * @throws PortOneException PortOne이 요청을 거절했을 때(원문 그대로)
+     */
+    public function cancelSubscription(string $subscriptionId): void;
+
+    /**
+     * FAILED 청구서의 결제를 다시 요청한다(retrySubscriptionInvoice). 결과는 Invoice.Paid 웹훅으로 오며, 거절은
+     * 웹훅 없이 오류 응답으로 온다(T-057).
+     *
+     * @param  string  $invoiceId  PortOne 청구서 ID
+     *
+     * @throws ConfigurationException API Secret이 설정되지 않았을 때(요청 없음)
+     * @throws PortOneException PortOne이 요청을 거절했을 때(원문 그대로)
+     */
+    public function retrySubscriptionInvoice(string $invoiceId): void;
 }

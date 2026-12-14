@@ -103,4 +103,28 @@ class FakeSubscriptionGateway implements SubscriptionGateway
 
         return $this->createResponse;
     }
+
+    public function cancelSubscription(string $subscriptionId): void
+    {
+        $this->requests[] = 'cancelSubscription '.$subscriptionId;
+
+        if (isset($this->failures['cancelSubscription'])) {
+            throw $this->failures['cancelSubscription'];
+        }
+
+        // T-057: cancelSubscription returns the subscription ENDED with endReason CANCELED and endedAt now.
+        if (isset($this->subscriptions[$subscriptionId])) {
+            $this->subscriptions[$subscriptionId] = ['status' => 'ENDED', 'endReason' => 'CANCELED', 'endedAt' => now()->utc()->format('Y-m-d\TH:i:s.u\Z')] + $this->subscriptions[$subscriptionId];
+            unset($this->subscriptions[$subscriptionId]['nextBillingAt']);
+        }
+    }
+
+    public function retrySubscriptionInvoice(string $invoiceId): void
+    {
+        $this->requests[] = 'retrySubscriptionInvoice '.$invoiceId;
+
+        if (isset($this->failures['retrySubscriptionInvoice'])) {
+            throw $this->failures['retrySubscriptionInvoice'];
+        }
+    }
 }

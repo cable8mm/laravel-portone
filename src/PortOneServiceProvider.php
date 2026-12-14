@@ -6,6 +6,7 @@ namespace Cable8mm\LaravelPortone;
 
 use Cable8mm\LaravelPortone\Console\ExpirePendingPaymentsCommand;
 use Cable8mm\LaravelPortone\Console\ReplayWebhookCommand;
+use Cable8mm\LaravelPortone\Console\RetrySubscriptionsCommand;
 use Cable8mm\LaravelPortone\Console\ShowPaymentCommand;
 use Cable8mm\LaravelPortone\Console\SyncSubscriptionsCommand;
 use Cable8mm\LaravelPortone\Http\Controllers\WebhookController;
@@ -44,7 +45,7 @@ class PortOneServiceProvider extends ServiceProvider
         )->name('portone.webhook');
 
         if ($this->app->runningInConsole()) {
-            $this->commands([ExpirePendingPaymentsCommand::class, ShowPaymentCommand::class, ReplayWebhookCommand::class, SyncSubscriptionsCommand::class]);
+            $this->commands([ExpirePendingPaymentsCommand::class, ShowPaymentCommand::class, ReplayWebhookCommand::class, RetrySubscriptionsCommand::class, SyncSubscriptionsCommand::class]);
 
             $this->publishes([
                 __DIR__.'/../config/portone.php' => $this->app->configPath('portone.php'),
