@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Cable8mm\LaravelPortone;
 
 use Cable8mm\LaravelPortone\Models\BillingKey;
+use Cable8mm\LaravelPortone\Models\Customer;
 use Cable8mm\LaravelPortone\Models\Subscription;
 use Carbon\CarbonInterface;
 use Closure;
@@ -111,15 +112,19 @@ class BillingKeyRegistry
     }
 
     /**
-     * ACTIVE 또는 PAST_DUE 구독 기록이 이 빌링키 기록으로 결제하는지 확인한다.
+     * 이 빌링키 기록이 PortOne 구독 고객에 등록된 빌링키(고객 기록의 subscription_billing_key)이고, 그 Billable 모델에
+     * INCOMPLETE·ACTIVE·PAST_DUE·PAUSED 구독 기록이 있는지 확인한다(FR-123).
      *
      * @param  BillingKey  $record  빌링키 기록
      */
     public function isChargedBySubscription(BillingKey $record): bool
     {
-        return Subscription::query()
-            ->where('billing_key_id', $record->id)
-            ->whereIn('status', ['ACTIVE', 'PAST_DUE'])
+        $customer = Customer::query()->where('subscription_billing_key_id', $record->id)->first();
+
+        return $customer !== null && Subscription::query()
+            ->where('billable_type', $customer->billable_type)
+            ->where('billable_id', $customer->billable_id)
+            ->whereIn('status', ['INCOMPLETE', 'ACTIVE', 'PAST_DUE', 'PAUSED'])
             ->exists();
     }
 

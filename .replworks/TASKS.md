@@ -688,7 +688,7 @@
     - Recorded observations: the SDK call parameters, the redirect or returned result, and the webhooks from preRegisterSubscription to the first paid invoice (U10).
     - Report and index as T-057; the [UNVERIFIED] mark of U10 is cleared only after human confirmation.
 
-- [ ] T-060 Subscription storage and sync
+- [x] T-060 Subscription storage and sync
   - Satisfies: PRODUCT_SPEC.md Outputs (Customer record subscription_billing_key, Subscription item record), SCR-013 (EL-078, EL-080, EL-086, EL-097, EL-102), FR-065, FR-144, FR-172 to FR-174, FR-192, FR-194, ERR-028, ERR-031, AC-066, AC-134, AC-139; TECH_STACK.md section 1 and section 3; ARCHITECTURE.md SF-17, CMP-24, CMP-25, CMP-30, CMP-32, AR-10, INV-24, RD-50, RD-54, RD-56, RD-58
   - Depends on: T-057
   - External boundary: yes

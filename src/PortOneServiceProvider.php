@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Cable8mm\LaravelPortone;
 
-use Cable8mm\LaravelPortone\Console\ChargeSubscriptionsCommand;
 use Cable8mm\LaravelPortone\Console\ExpirePendingPaymentsCommand;
 use Cable8mm\LaravelPortone\Console\ReplayWebhookCommand;
 use Cable8mm\LaravelPortone\Console\ShowPaymentCommand;
+use Cable8mm\LaravelPortone\Console\SyncSubscriptionsCommand;
 use Cable8mm\LaravelPortone\Http\Controllers\WebhookController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -28,6 +28,7 @@ class PortOneServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__.'/../config/portone.php', 'portone');
         $this->app->bind(PaymentGateway::class, PortOneGateway::class);
         $this->app->bind(BillingKeyGateway::class, PortOneGateway::class);
+        $this->app->bind(SubscriptionGateway::class, PortOneGateway::class);
     }
 
     /**
@@ -43,7 +44,7 @@ class PortOneServiceProvider extends ServiceProvider
         )->name('portone.webhook');
 
         if ($this->app->runningInConsole()) {
-            $this->commands([ExpirePendingPaymentsCommand::class, ShowPaymentCommand::class, ReplayWebhookCommand::class, ChargeSubscriptionsCommand::class]);
+            $this->commands([ExpirePendingPaymentsCommand::class, ShowPaymentCommand::class, ReplayWebhookCommand::class, SyncSubscriptionsCommand::class]);
 
             $this->publishes([
                 __DIR__.'/../config/portone.php' => $this->app->configPath('portone.php'),
@@ -61,6 +62,7 @@ class PortOneServiceProvider extends ServiceProvider
                 '2026_11_13_000000_create_portone_subscriptions_table.php',
                 '2026_11_13_000001_add_subscription_to_portone_payments_table.php',
                 '2026_11_13_000002_add_for_subscription_to_portone_payments_table.php',
+                '2026_12_14_000000_recreate_portone_subscriptions_table.php',
             ]), 'portone-migrations');
 
             $this->publishes([

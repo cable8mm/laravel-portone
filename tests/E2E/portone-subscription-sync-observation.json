@@ -1,0 +1,64 @@
+{
+	"recordedAt": "2026-12-14T07:33:01+00:00",
+	"subscriptions": {
+		"t057-s1-8d5d0117": {
+			"portoneStatus": "ENDED",
+			"endReason": "CANCELED",
+			"recordStatus": "ENDED",
+			"itemCount": 1,
+			"discountCount": 0,
+			"paidInvoices": [
+				{
+					"invoiceStatus": "PAID",
+					"totalAmount": 1000,
+					"portonePaymentStatus": "CANCELLED",
+					"recordStatus": "PENDING"
+				}
+			]
+		},
+		"t057-s3-8d5d0117": {
+			"portoneStatus": "ENDED",
+			"endReason": "END_DATE_REACHED",
+			"recordStatus": "ENDED",
+			"itemCount": 1,
+			"discountCount": 0,
+			"paidInvoices": [
+				{
+					"invoiceStatus": "PAID",
+					"totalAmount": 1000,
+					"portonePaymentStatus": "PAID",
+					"recordStatus": "PAID"
+				}
+			]
+		},
+		"t058-s1-e8f40f18": {
+			"portoneStatus": "ENDED",
+			"endReason": "CANCELED",
+			"recordStatus": "ENDED",
+			"itemCount": 2,
+			"discountCount": 2,
+			"paidInvoices": [
+				{
+					"invoiceStatus": "PAID",
+					"totalAmount": 3780,
+					"portonePaymentStatus": "PAID",
+					"recordStatus": "PAID"
+				}
+			]
+		}
+	},
+	"events": [
+		"SubscriptionEnded t057-s1-8d5d0117",
+		"SubscriptionUpdated t057-s1-8d5d0117",
+		"SubscriptionCancelled t057-s3-8d5d0117",
+		"SubscriptionEnded t057-s3-8d5d0117",
+		"SubscriptionUpdated t057-s3-8d5d0117",
+		"PaymentCompleted",
+		"SubscriptionEnded t058-s1-e8f40f18",
+		"SubscriptionUpdated t058-s1-e8f40f18",
+		"SubscriptionDiscountApplied t058-s1-e8f40f18",
+		"SubscriptionDiscountApplied t058-s1-e8f40f18",
+		"PaymentCompleted"
+	],
+	"secretsRecorded": false
+}

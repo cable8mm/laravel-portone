@@ -48,6 +48,7 @@ class MigrationPublishingTest extends TestCase
             'create_portone_payments_table.php',
             'create_portone_subscriptions_table.php',
             'create_portone_webhooks_table.php',
+            'recreate_portone_subscriptions_table.php',
         ], $names);
         $this->assertFileExists($this->app->databasePath('migrations/2026_01_02_030405_create_portone_customers_table.php'));
 
@@ -61,7 +62,7 @@ class MigrationPublishingTest extends TestCase
         $this->publishMigrations();
         $this->publishMigrations();
 
-        $this->assertCount(11, $this->publishedPortOneMigrations());
+        $this->assertCount(12, $this->publishedPortOneMigrations());
     }
 
     /**

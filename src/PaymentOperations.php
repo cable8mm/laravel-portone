@@ -425,9 +425,6 @@ class PaymentOperations
      * @param  string  $issueId  Issue ID
      * @param  int  $amount  결제 금액(원, 0보다 커야 함)
      * @param  string  $orderName  주문명(빈 문자열 불가)
-     * @param  int|null  $subscriptionId  구독 갱신 결제면 레코드를 만들 때 연결할 구독 기록의 키
-     * @param  bool  $forSubscription  구독 첫 기간 결제면 true. 갱신 결제($subscriptionId)와 함께 레코드의 for_subscription이 되며,
-     *                                 그런 레코드에는 어느 경로로 확정되든 중복 결제 규칙을 적용하지 않는다(FR-164)
      * @return Payment 확정된 결제 레코드
      *
      * @throws \InvalidArgumentException 금액이 0 이하이거나 주문명이 비었을 때
@@ -436,7 +433,7 @@ class PaymentOperations
      * @throws AmountMismatchException 실결제액이 결제 금액과 다를 때
      * @throws DuplicatePaymentException 한 번만 결제되는 모델에 이미 결제된 레코드가 있을 때
      */
-    public function chargeBillingKey(Model $billable, string $issueId, int $amount, string $orderName, ?int $subscriptionId = null, bool $forSubscription = false): Payment
+    public function chargeBillingKey(Model $billable, string $issueId, int $amount, string $orderName): Payment
     {
         if ($amount <= 0) {
             throw new \InvalidArgumentException('Payment amount must be greater than zero.');
@@ -446,13 +443,13 @@ class PaymentOperations
             throw new \InvalidArgumentException('Payment order name must not be empty.');
         }
 
-        [$payment, $billingKey] = $this->billingKeys->withExclusiveAccess($billable, $issueId, function (?BillingKey $record) use ($billable, $amount, $orderName, $subscriptionId, $forSubscription): array {
+        [$payment, $billingKey] = $this->billingKeys->withExclusiveAccess($billable, $issueId, function (?BillingKey $record) use ($billable, $amount, $orderName): array {
             $billingKey = $this->issuedKey($record);
             // ERR-028: 요청을 보낼 수 없으면 결제 레코드도 만들지 않는다.
             $this->billingKeyGateway->assertConfigured();
             $customerId = $this->customers->ensureId($billable);
 
-            return [$this->payments->createPending($billable, $customerId, $amount, $orderName, $record->id, $subscriptionId, $forSubscription || $subscriptionId !== null), $billingKey];
+            return [$this->payments->createPending($billable, $customerId, $amount, $orderName, $record->id), $billingKey];
         });
 
         $this->billingKeyGateway->payWithBillingKey($payment->payment_id, $billingKey, $orderName, $amount);
@@ -461,61 +458,37 @@ class PaymentOperations
     }
 
     /**
-     * 구독 기간의 결제를 찾거나 PENDING 결제 레코드를 먼저 확정한다(FR-137, RD-53). 다시 실행할 때 한 기간을 두 번 결제하지 않기 위해서다.
+     * 구독 청구서 결제의 결제 레코드를 만들고 확정한다(FR-176의 결제 레코드 단계).
      *
-     * 구독 기록에 연결되고 기간 시작 시각 이후에 만든 레코드 중 이미 결제된 것(PAID, PARTIALLY_CANCELLED, CANCELLED,
-     * AMOUNT_MISMATCH)이 있으면 PortOne에 묻지 않고 그것을 반환한다. 이전 실행의 조회가 실패한 뒤 웹훅이나 EL-032가 확정한
-     * 레코드가 그렇다. PaymentCompleted는 확정한 경로가 이미 보냈으므로 다시 보내지 않는다.
+     * 같은 결제 ID의 레코드가 없을 때만 PENDING 레코드(for_subscription true, 구독 기록 연결)를 만들고,
+     * completeByPaymentId()의 규칙으로 확정한다. 이미 확정된 레코드면 PortOne에 묻지 않고 그대로 반환한다.
      *
-     * 없으면 PENDING 레코드를 만든 순서대로 completeByPaymentId()의 규칙(source charge)으로
-     * 확정한다. PortOne이 결제를 모르는 레코드(PAYMENT_NOT_FOUND, 결제 요청이 결제를 만들지 못한 경우)는 미결제로 본다.
-     * PAID가 된 레코드가 있으면 그것을, 모두 미결제면 null을 반환한다.
-     *
+     * @param  Model  $billable  구독을 소유한 Billable 모델
      * @param  int  $subscriptionId  구독 기록의 키
-     * @param  CarbonInterface  $periodStart  갱신할 기간의 시작 시각(구독의 current_period_end)
-     * @return Payment|null 이 기간의 결제 레코드, 없으면 null
+     * @param  string  $orderName  구독 기록의 name
+     * @param  string  $paymentId  청구서의 payment.paymentId
+     * @param  int  $amount  청구서의 totalAmount
+     * @param  PaymentEventSource  $source  결제 이벤트의 source
+     * @return Payment 확정된(또는 기존 상태 그대로인) 결제 레코드
      *
-     * @throws AmountMismatchException 실결제액이 결제 금액과 다를 때
-     * @throws DuplicatePaymentException 한 번만 결제되는 모델에 이미 결제된 레코드가 있을 때
+     * @throws PaymentNotPaidException PortOne이 결제 완료로 표시하지 않았을 때
+     * @throws AmountMismatchException 실결제액이 청구서 금액과 다를 때
      */
-    public function completeSubscriptionPeriod(int $subscriptionId, CarbonInterface $periodStart): ?Payment
+    public function completeSubscriptionInvoicePayment(Model $billable, int $subscriptionId, string $orderName, string $paymentId, int $amount, PaymentEventSource $source): Payment
     {
-        $paid = $this->payments->paidSubscriptionPayment($subscriptionId, $periodStart);
+        $this->payments->createSubscriptionInvoicePayment($billable, $paymentId, $this->customers->ensureId($billable), $amount, $orderName, $subscriptionId);
 
-        if ($paid !== null) {
-            return $paid;
-        }
-
-        foreach ($this->payments->pendingSubscriptionPaymentIds($subscriptionId, $periodStart) as $paymentId) {
-            try {
-                $payment = $this->completeLocked(
-                    null,
-                    fn (Closure $operation): Payment => $this->payments->withExclusiveAccessByPaymentId($paymentId, $operation),
-                    PaymentEventSource::Charge,
-                    unknownIsNotPaid: true,
-                );
-            } catch (PaymentNotPaidException) {
-                continue;
-            }
-
-            if ($payment->status === 'PAID') {
-                return $payment;
-            }
-        }
-
-        return null;
+        return $this->completeByPaymentId($paymentId, $source);
     }
 
     /**
-     * 결제 레코드를 그 결제가 낸 구독 기록에 연결한다. 첫 기간 결제가 PAID가 된 뒤 구독을 만들 때 쓴다(FR-131).
+     * 결제 ID의 PAID 결제 레코드가 있는지 반환한다(FR-172).
      *
-     * @param  Payment  $payment  첫 기간의 PAID 결제 레코드
-     * @param  int  $subscriptionId  구독 기록의 키
-     * @return Payment 연결된 결제 레코드
+     * @param  string  $paymentId  PortOne 결제 식별자
      */
-    public function linkSubscription(Payment $payment, int $subscriptionId): Payment
+    public function hasPaidRecord(string $paymentId): bool
     {
-        return $this->payments->linkSubscription($payment, $subscriptionId);
+        return $this->payments->exists($paymentId, 'PAID');
     }
 
     /**
