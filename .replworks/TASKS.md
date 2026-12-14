@@ -754,7 +754,7 @@
     - Live: a product and a discount are created, read, and archived, and an invoice email template is created and read through the Package.
     - Unit tests and static checks pass.
 
-- [ ] T-066 README and release v0.9.0
+- [x] T-066 README and release v0.9.0
   - Satisfies: PRODUCT_SPEC.md Purpose, Product Goals (PortOne subscriptions); TECH_STACK.md section 6
   - Depends on: T-060 to T-065
   - External boundary: no
