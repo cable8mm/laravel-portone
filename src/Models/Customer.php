@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $billable_type
  * @property string $billable_id
  * @property string $customer_id
+ * @property int|null $subscription_billing_key_id PortOne 구독 고객에 등록한 빌링키 기록, 없으면 null
  */
 class Customer extends Model
 {

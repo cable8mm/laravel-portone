@@ -15,10 +15,13 @@ use Cable8mm\PortonePhp\Model\Payment as PaymentModel;
  *
  * 패키지의 모든 PortOne 요청은 여기서 나간다. 빌링키 결제의 통화(원화)도 여기서 정한다.
  */
-class PortOneGateway implements BillingKeyGateway, PaymentGateway
+class PortOneGateway implements BillingKeyGateway, PaymentGateway, SubscriptionGateway
 {
     /** 빌링키 결제 통화 */
     private const CURRENCY = 'KRW';
+
+    /** 구독 청구서 목록 한 페이지의 크기(T-057에서 관측한 기본 크기) */
+    private const INVOICE_PAGE_SIZE = 20;
 
     /**
      * PortOne에서 결제 1건을 조회한다.
@@ -194,6 +197,63 @@ class PortOneGateway implements BillingKeyGateway, PaymentGateway
             amount: ['total' => $amount],
             currency: self::CURRENCY,
         );
+    }
+
+    /**
+     * PortOne 구독 1건을 조회한다.
+     *
+     * @param  string  $subscriptionId  PortOne 구독 ID
+     * @return array<string, mixed> getSubscription 응답의 subscription
+     *
+     * @throws ConfigurationException API Secret이 설정되지 않았을 때
+     * @throws PortOneException PortOne API 호출이 실패했을 때 (원문 그대로 전달)
+     */
+    public function subscription(string $subscriptionId): array
+    {
+        return $this->client()->subscription->getSubscription($subscriptionId)->subscription;
+    }
+
+    /**
+     * PortOne 청구서 1건을 조회한다.
+     *
+     * @param  string  $invoiceId  PortOne 청구서 ID
+     * @return array<string, mixed> getSubscriptionInvoice 응답의 invoice
+     *
+     * @throws ConfigurationException API Secret이 설정되지 않았을 때
+     * @throws PortOneException PortOne API 호출이 실패했을 때 (원문 그대로 전달)
+     */
+    public function subscriptionInvoice(string $invoiceId): array
+    {
+        return $this->client()->subscription->invoice->getSubscriptionInvoice($invoiceId)->invoice;
+    }
+
+    /**
+     * 구독의 청구서를 모든 페이지에서 조회한다. 응답의 page(number, size, totalCount)로 다음 페이지를 정한다(T-057 관측).
+     *
+     * @param  string  $subscriptionId  PortOne 구독 ID
+     * @return list<array<string, mixed>> 모든 페이지의 items
+     *
+     * @throws ConfigurationException API Secret이 설정되지 않았을 때
+     * @throws PortOneException PortOne API 호출이 실패했을 때 (원문 그대로 전달)
+     */
+    public function subscriptionInvoices(string $subscriptionId): array
+    {
+        $client = $this->client();
+        $invoices = [];
+        $number = 0;
+
+        do {
+            $response = $client->subscription->getSubscriptionInvoices($subscriptionId, page: ['number' => $number, 'size' => self::INVOICE_PAGE_SIZE]);
+
+            foreach ($response->items as $invoice) {
+                $invoices[] = $invoice;
+            }
+
+            $totalCount = $response->page['totalCount'] ?? 0;
+            $number++;
+        } while ($response->items !== [] && is_int($totalCount) && $number * self::INVOICE_PAGE_SIZE < $totalCount);
+
+        return $invoices;
     }
 
     /**

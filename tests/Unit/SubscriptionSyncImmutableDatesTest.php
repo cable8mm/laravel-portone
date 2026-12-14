@@ -8,10 +8,10 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 
 /**
- * Runs every test of SubscriptionTest with immutable dates, as an Application that calls
+ * Runs every test of SubscriptionSyncTest with immutable dates, as an Application that calls
  * Date::use(CarbonImmutable::class) does (the Laravel starter kit default).
  */
-class SubscriptionImmutableDatesTest extends SubscriptionTest
+class SubscriptionSyncImmutableDatesTest extends SubscriptionSyncTest
 {
     protected function setUp(): void
     {

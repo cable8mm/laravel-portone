@@ -5,6 +5,6 @@ declare(strict_types=1);
 namespace Cable8mm\LaravelPortone\Events;
 
 /**
- * 구독이 현재 기간이 끝날 때 끝나도록 해지 예약되었다(cancel_at_period_end).
+ * 구독의 ends_at이 정해졌다(그날 구독이 끝난다).
  */
 final class SubscriptionCancelled extends SubscriptionEvent {}

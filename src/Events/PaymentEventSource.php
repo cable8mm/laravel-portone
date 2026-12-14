@@ -26,4 +26,7 @@ enum PaymentEventSource: string
 
     /** 빌링키 결제 */
     case Charge = 'charge';
+
+    /** 구독 동기화가 확정한 청구서 결제(portone:sync-subscriptions, 구독 시작·사전 등록) */
+    case Subscription = 'subscription';
 }
