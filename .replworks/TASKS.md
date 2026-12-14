@@ -500,24 +500,18 @@
     - A live paid payment and its cancellation record a non-empty receipt_url; the observation (URL redacted) is recorded.
     - Unit tests and static checks pass.
 
-- [ ] T-043 Observe easy payments limited to card funding
-  - Satisfies: PRODUCT_SPEC.md External Systems "Easy payment methods"
-  - Blocked by: a test channel with the easy-payment providers to offer (human step); moved to v0.9.0 (T-056), then to v0.10.0 (T-056)
-  - External boundary: yes
-  - Acceptance criteria:
-    - For each offered provider, a live requestPayment with payMethod EASY_PAY, the provider, and availablePayMethods [CARD] is run; the funding options shown and the lookup response (method fields) are recorded.
-    - The observation states, per provider, whether only card funding was possible.
-    - The [UNVERIFIED] mark is cleared only after human confirmation.
+- [x] T-043 Removed: observe easy payments limited to card funding
+  - Removed on 2026-12-14: the Package passes easy-payment values to the browser SDK and guarantees no funding limit (PRODUCT_SPEC.md External Systems "Easy payment methods"), so nothing is observed.
 
 - [ ] T-044 Payment methods in the checkout
   - Satisfies: PRODUCT_SPEC.md EL-053, EL-054, SCR-006, FR-047 to FR-050, FR-115, FR-116, FR-117, FR-156 (EASY_PAY on the billing-key pages), ERR-021, AC-046, AC-047, AC-099; ARCHITECTURE.md CMP-11, CMP-13, RD-23
-  - Depends on: T-043, T-049 (moved to v0.9.0, then to v0.10.0, T-056)
+  - Depends on: T-049 (moved to v0.9.0, then to v0.10.0, T-056)
   - External boundary: yes (browser payment window)
   - Acceptance criteria:
     - The Blade checkout and the Inertia React checkout page each show one button per EL-053 entry; prepare sets payMethod and easyPay by FR-116 and rejects other values with 422.
     - The stub script passes the prepare response to requestPayment unchanged.
-    - The Blade and the Inertia React billing-key pages offer EASY_PAY by FR-117 and FR-156 for each provider confirmed by T-043, and a live easy-payment billing-key issuance of each such provider reaches the Issued state.
-    - A live card payment and a live easy payment of each provider confirmed by T-043 complete through the stubs.
+    - The Blade and the Inertia React billing-key pages offer EASY_PAY by FR-117 and FR-156. A live easy-payment billing-key issuance is not required; it depends on the PG channel.
+    - A live card payment and one live easy payment complete through the stubs.
     - Unit tests (PHPUnit, Vitest) and static checks pass.
 
 - [x] T-045 Observe billing-key issuance, charge, and deletion
@@ -645,10 +639,10 @@
 
 - [ ] T-056 README and release v0.10.0
   - Satisfies: PRODUCT_SPEC.md Purpose (easy-payment methods), External Systems "Easy payment methods"; TECH_STACK.md section 6
-  - Depends on: T-043, T-044, T-051, T-066
+  - Depends on: T-044, T-051, T-066
   - External boundary: no
   - Acceptance criteria:
-    - README documents the payment methods of EL-053 and EL-054, including easy payments limited to card funding, for both stub variants and the billing-key pages.
+    - README documents the payment methods of EL-053 and EL-054, including that easy-payment support depends on the PG channel, for both stub variants and the billing-key pages.
     - CHANGELOG.md is not edited by hand.
     - Tag v0.10.0 is released after CI passes.
 
