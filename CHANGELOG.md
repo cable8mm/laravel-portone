@@ -1,5 +1,36 @@
 # Release Notes
 
+## v0.9.0 - 2026-12-14
+
+Subscriptions are now PortOne V2 subscriptions: PortOne schedules and charges, and the Package records the result from webhooks and lookups. `Billable::subscribe()` and `preRegister()` start them; items, coupons, pause, cancel, resume and the billing key can be changed, and `SubscriptionCatalog` manages products, discounts and invoice email templates.
+
+**Breaking change.** The self-billed subscriptions of v0.8.0 are replaced. The migration drops and recreates `portone_subscriptions` **without migrating existing rows**, and `portone:charge-subscriptions` is removed in favour of `portone:retry-subscriptions` and `portone:sync-subscriptions`.
+
+Requires `cable8mm/portone-php` `^0.12.0` and PortOne webhook version `2024-04-25` for subscriptions. To upgrade, publish and run the new migration even if you do not use subscriptions. The README's "v0.8.x에서 v0.9.0으로" section lists every removed and renamed element.
+
+Easy-payment methods are planned for v0.10.0.
+
+### What's Changed
+
+* chore: sync AGENTS.md and repl skills, fix repl check errors by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/cable8mm/laravel-portone/pull/73
+* ci: remove the Claude Code workflow by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/cable8mm/laravel-portone/pull/74
+* chore(deps): bump eslint to 10.16.0 by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/cable8mm/laravel-portone/pull/77
+* chore(deps): bump cross-spawn to 7.1.2 and ws to 8.23.1 by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/cable8mm/laravel-portone/pull/78
+* docs!: replace self-billed subscriptions with PortOne subscriptions in the specs by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/cable8mm/laravel-portone/pull/79
+* docs: record subscription billing, retry, and end observations (T-057) by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/cable8mm/laravel-portone/pull/80
+* docs: record subscription change, quantity, and discount observations (T-058) by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/cable8mm/laravel-portone/pull/81
+* docs: record subscription pre-registration observations (T-059) by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/cable8mm/laravel-portone/pull/82
+* feat!: sync PortOne subscriptions into subscription records (T-060) by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/cable8mm/laravel-portone/pull/83
+* feat: start PortOne subscriptions with subscribe() and coupons (T-061) by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/cable8mm/laravel-portone/pull/84
+* feat: handle subscription webhooks and retry failed invoices (T-062) by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/cable8mm/laravel-portone/pull/85
+* feat: change, discount, pause, and cancel PortOne subscriptions (T-063) by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/cable8mm/laravel-portone/pull/86
+* feat: pre-register PortOne subscriptions for browser registration (T-064) by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/cable8mm/laravel-portone/pull/87
+* feat: manage PortOne subscription products, discounts, and invoice email templates (T-065) by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/cable8mm/laravel-portone/pull/88
+* test: type the Guzzle history of the catalog test for PHPStan on Laravel 13 by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/cable8mm/laravel-portone/pull/89
+* docs!: document PortOne subscriptions for v0.9.0 (T-066) by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/cable8mm/laravel-portone/pull/90
+
+**Full Changelog**: https://github.com/cable8mm/laravel-portone/compare/v0.8.0...v0.9.0
+
 ## v0.8.0 - 2026-11-17
 
 Subscriptions on billing keys. `Billable::subscribe()` charges the first period and starts a subscription. Schedule `portone:charge-subscriptions` to renew due subscriptions, retry refused renewals (`PORTONE_SUBSCRIPTION_RETRY_AFTER`, default `1,3,5` days) and end cancelled ones. A billing key that an active subscription charges cannot be deleted. A renewal never charges a period twice, even after a failed lookup.
@@ -90,7 +121,7 @@ README "업그레이드 > v0.6.x에서 v0.7.0으로"를 참고하세요.
 * feat: record webhooks and process each webhook-id once by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/cable8mm/laravel-portone/pull/54
 * docs(tasks): defer easy payments to v0.8.0 by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/cable8mm/laravel-portone/pull/55
 * feat!: dispatch one payment event per status change by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/cable8mm/laravel-portone/pull/56
-* chore(deps): bump [@vitest](https://github.com/vitest)/mocker and vitest by [@dependabot](https://github.com/dependabot)[bot] in https://github.com/cable8mm/laravel-portone/pull/48
+* chore(deps): bump [@vitest](https://github.com/vitest)/mocker and vitest by [@dependabot](https://github.com/dependabot)\[bot\] in https://github.com/cable8mm/laravel-portone/pull/48
 * feat: cancel the second paid payment of a single-payment billable by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/cable8mm/laravel-portone/pull/57
 * feat: store the PortOne receipt URL on payment records by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/cable8mm/laravel-portone/pull/58
 * feat(testing): set the receipt URL on the fake gateway by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/cable8mm/laravel-portone/pull/59
@@ -101,7 +132,7 @@ README "업그레이드 > v0.6.x에서 v0.7.0으로"를 참고하세요.
 
 ### New Contributors
 
-* [@dependabot](https://github.com/dependabot)[bot] made their first contribution in https://github.com/cable8mm/laravel-portone/pull/48
+* [@dependabot](https://github.com/dependabot)\[bot\] made their first contribution in https://github.com/cable8mm/laravel-portone/pull/48
 
 **Full Changelog**: https://github.com/cable8mm/laravel-portone/compare/v0.6.0...v0.7.0
 
@@ -162,7 +193,7 @@ README "업그레이드 > v0.6.x에서 v0.7.0으로"를 참고하세요.
 * ci(claude): request maintainer review and hand off live tests by [@cable8mm](https://github.com/cable8mm) in https://github.com/cable8mm/laravel-portone/pull/26
 * ci: skip Claude and Pages workflows on forks by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/cable8mm/laravel-portone/pull/28
 * ci(claude): review pull requests opened by the Claude app by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/cable8mm/laravel-portone/pull/31
-* docs: explain why independent probes exist and live outside workbench by [@claude](https://github.com/claude)[bot] in https://github.com/cable8mm/laravel-portone/pull/30
+* docs: explain why independent probes exist and live outside workbench by [@claude](https://github.com/claude)\[bot\] in https://github.com/cable8mm/laravel-portone/pull/30
 * ci(claude): assign pull requests to replworks-bot by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/cable8mm/laravel-portone/pull/32
 * ci(claude): remove the automatic pull request review by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/cable8mm/laravel-portone/pull/33
 * ci(claude): let Claude run the offline checks and re-request review by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/cable8mm/laravel-portone/pull/35
@@ -175,7 +206,7 @@ README "업그레이드 > v0.6.x에서 v0.7.0으로"를 참고하세요.
 ### New Contributors
 
 * [@replworks-bot](https://github.com/replworks-bot) made their first contribution in https://github.com/cable8mm/laravel-portone/pull/28
-* [@claude](https://github.com/claude)[bot] made their first contribution in https://github.com/cable8mm/laravel-portone/pull/30
+* [@claude](https://github.com/claude)\[bot\] made their first contribution in https://github.com/cable8mm/laravel-portone/pull/30
 
 **Full Changelog**: https://github.com/cable8mm/laravel-portone/compare/v0.1.0...v0.2.0
 
