@@ -16,7 +16,7 @@
   },
   "devDependencies": {
     "@inertiajs/react": "^2.3.29",
-    "@portone/browser-sdk": "^0.1.13",
+    "@portone/browser-sdk": "^0.1.14",
     "@tailwindcss/vite": "^4.3.3",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",

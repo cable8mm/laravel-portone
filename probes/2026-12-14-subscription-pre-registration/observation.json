@@ -1,0 +1,644 @@
+{
+    "task": "T-059",
+    "ids": {
+        "product": "t059-product-059a89a3",
+        "c1": "t059-c1-059a89a3",
+        "s1": "t059-s1-059a89a3"
+    },
+    "runStartedAt": "2026-12-14T06:54:41Z",
+    "afterAt": "2026-12-14T07:04:18Z",
+    "cleanupAt": "2026-12-14T07:04:45Z",
+    "derived": {
+        "registrationSecret present": true,
+        "registrationSecret length": 48,
+        "promise paymentId equals invoice paymentId": true,
+        "getPayment billingKey equals customer billingKey": true
+    },
+    "steps": [
+        {
+            "scenario": "setup",
+            "step": "createSubscriptionProduct MONTH 1000",
+            "at": "2026-12-14T06:54:41Z",
+            "status": "success",
+            "response": {
+                "product": {
+                    "id": "t059-product-059a89a3",
+                    "name": "T-059 product",
+                    "pricingType": "RECURRING",
+                    "interval": {
+                        "unit": "MONTH",
+                        "count": 1
+                    },
+                    "amount": 1000,
+                    "currency": "KRW",
+                    "billingPaused": false,
+                    "archived": false,
+                    "metadata": [],
+                    "createdAt": "2026-12-14T06:54:41.91028Z",
+                    "updatedAt": "2026-12-14T06:54:41.91028Z"
+                }
+            }
+        },
+        {
+            "scenario": "U10",
+            "step": "preRegisterSubscription S1 (new customer C1)",
+            "at": "2026-12-14T06:54:41Z",
+            "status": "success",
+            "response": {
+                "subscription": {
+                    "id": "t059-s1-059a89a3",
+                    "customerId": "t059-c1-059a89a3",
+                    "items": [
+                        {
+                            "productId": "t059-product-059a89a3",
+                            "quantity": 1
+                        }
+                    ],
+                    "interval": {
+                        "unit": "MONTH",
+                        "count": 1
+                    },
+                    "discounts": [],
+                    "sendInvoiceEmail": false,
+                    "status": "INCOMPLETE",
+                    "metadata": [],
+                    "paymentOptions": [],
+                    "createdAt": "2026-12-14T06:54:42.013814Z",
+                    "updatedAt": "2026-12-14T06:54:42.013814Z"
+                },
+                "customer": {
+                    "id": "t059-c1-059a89a3",
+                    "name": "T-059 probe C1",
+                    "email": "probe@example.com",
+                    "status": "ACTIVE",
+                    "metadata": [],
+                    "createdAt": "2026-12-14T06:54:42.010857Z",
+                    "updatedAt": "2026-12-14T06:54:42.010857Z"
+                },
+                "registrationSecret": "[REDACTED]"
+            }
+        },
+        {
+            "scenario": "U10",
+            "step": "getSubscription S1 before registration",
+            "at": "2026-12-14T06:54:47Z",
+            "status": "success",
+            "response": {
+                "subscription": {
+                    "id": "t059-s1-059a89a3",
+                    "customerId": "t059-c1-059a89a3",
+                    "items": [
+                        {
+                            "productId": "t059-product-059a89a3",
+                            "quantity": 1
+                        }
+                    ],
+                    "interval": {
+                        "unit": "MONTH",
+                        "count": 1
+                    },
+                    "discounts": [],
+                    "sendInvoiceEmail": false,
+                    "status": "INCOMPLETE",
+                    "metadata": [],
+                    "paymentOptions": [],
+                    "createdAt": "2026-12-14T06:54:42.013814Z",
+                    "updatedAt": "2026-12-14T06:54:42.01148Z"
+                }
+            }
+        },
+        {
+            "scenario": "U10",
+            "step": "getSubscriptionCustomer C1 before registration",
+            "at": "2026-12-14T06:54:47Z",
+            "status": "success",
+            "response": {
+                "customer": {
+                    "id": "t059-c1-059a89a3",
+                    "name": "T-059 probe C1",
+                    "email": "probe@example.com",
+                    "status": "ACTIVE",
+                    "metadata": [],
+                    "createdAt": "2026-12-14T06:54:42.010857Z",
+                    "updatedAt": "2026-12-14T06:54:42.010857Z"
+                }
+            }
+        },
+        {
+            "scenario": "U10",
+            "step": "getSubscriptionInvoices S1 before registration",
+            "at": "2026-12-14T06:54:47Z",
+            "status": "success",
+            "response": {
+                "items": [],
+                "page": {
+                    "number": 0,
+                    "size": 20,
+                    "totalCount": 0
+                }
+            }
+        },
+        {
+            "scenario": "U10",
+            "step": "previewSubscriptionInvoice S1 before registration",
+            "at": "2026-12-14T06:54:47Z",
+            "status": "failure",
+            "exception": "Cable8mm\\PortonePhp\\Exception\\UnknownException",
+            "httpStatus": 409,
+            "errorType": "SUBSCRIPTION_STATUS_NOT_ALLOWED",
+            "message": "구독 등록이 끝나지 않아 청구 일시를 정할 수 없습니다.",
+            "responseBody": {
+                "type": "SUBSCRIPTION_STATUS_NOT_ALLOWED",
+                "message": "구독 등록이 끝나지 않아 청구 일시를 정할 수 없습니다.",
+                "status": "INCOMPLETE"
+            }
+        },
+        {
+            "scenario": "U10",
+            "step": "updateSubscription S1 nextBillingDate before registration",
+            "at": "2026-12-14T06:54:47Z",
+            "status": "failure",
+            "exception": "Cable8mm\\PortonePhp\\Exception\\UnknownException",
+            "httpStatus": 409,
+            "errorType": "SUBSCRIPTION_STATUS_NOT_ALLOWED",
+            "message": "구독 등록이 끝나지 않아 다음 청구일을 지정할 수 없습니다.",
+            "responseBody": {
+                "type": "SUBSCRIPTION_STATUS_NOT_ALLOWED",
+                "message": "구독 등록이 끝나지 않아 다음 청구일을 지정할 수 없습니다.",
+                "status": "INCOMPLETE"
+            }
+        },
+        {
+            "scenario": "U10",
+            "step": "getSubscription S1 after registration",
+            "at": "2026-12-14T07:04:18Z",
+            "status": "success",
+            "response": {
+                "subscription": {
+                    "id": "t059-s1-059a89a3",
+                    "customerId": "t059-c1-059a89a3",
+                    "items": [
+                        {
+                            "productId": "t059-product-059a89a3",
+                            "quantity": 1
+                        }
+                    ],
+                    "interval": {
+                        "unit": "MONTH",
+                        "count": 1
+                    },
+                    "billStartDate": "2026-12-14",
+                    "anchorDate": "2026-12-14",
+                    "anchorTime": "16:03",
+                    "lastBilledAt": "2026-12-14T07:03:41.081052Z",
+                    "nextBillingAt": "2027-01-14T07:03:00Z",
+                    "discounts": [],
+                    "sendInvoiceEmail": false,
+                    "status": "ACTIVE",
+                    "metadata": [],
+                    "paymentOptions": [],
+                    "isTest": true,
+                    "createdAt": "2026-12-14T06:54:42.013814Z",
+                    "updatedAt": "2026-12-14T07:03:41.487531Z"
+                }
+            }
+        },
+        {
+            "scenario": "U10",
+            "step": "getSubscriptionCustomer C1 after registration",
+            "at": "2026-12-14T07:04:18Z",
+            "status": "success",
+            "response": {
+                "customer": {
+                    "id": "t059-c1-059a89a3",
+                    "name": "T-059 probe C1",
+                    "email": "probe@example.com",
+                    "status": "ACTIVE",
+                    "billingKey": "[REDACTED]",
+                    "billingKeyMethod": "CARD",
+                    "card": {
+                        "issuerName": "현대카드",
+                        "number": "[REDACTED]"
+                    },
+                    "isTest": true,
+                    "metadata": [],
+                    "createdAt": "2026-12-14T06:54:42.010857Z",
+                    "updatedAt": "2026-12-14T07:03:40.836605Z"
+                }
+            }
+        },
+        {
+            "scenario": "U10",
+            "step": "getSubscriptionInvoices S1 after registration",
+            "at": "2026-12-14T07:04:18Z",
+            "status": "success",
+            "response": {
+                "items": [
+                    {
+                        "id": "inv-01a2735d-4119-71c4-bb91-7e1fa430b74c",
+                        "subscriptionId": "t059-s1-059a89a3",
+                        "customerId": "t059-c1-059a89a3",
+                        "sequence": 1,
+                        "regenerationSeq": 0,
+                        "status": "PAID",
+                        "source": "AUTO",
+                        "billingAt": "2026-12-14T07:03:00Z",
+                        "items": [
+                            {
+                                "productId": "t059-product-059a89a3",
+                                "name": "T-059 product",
+                                "unitPrice": 1000,
+                                "quantity": 1,
+                                "amount": 1000
+                            }
+                        ],
+                        "discounts": [],
+                        "currency": "KRW",
+                        "supplyAmount": 909,
+                        "vatAmount": 91,
+                        "totalAmount": 1000,
+                        "method": "CARD_BILLING",
+                        "payment": {
+                            "paymentId": "01a2735d411971c4bb917e1fa430b74c",
+                            "billingKey": "[REDACTED]",
+                            "attemptCount": 1,
+                            "lastAttemptedAt": "2026-12-14T07:03:41.437721Z",
+                            "refunds": []
+                        },
+                        "isTest": true,
+                        "paidAt": "2026-12-14T07:03:41.437721Z",
+                        "createdAt": "2026-12-14T07:03:41.081052Z",
+                        "updatedAt": "2026-12-14T07:03:41.463128Z"
+                    }
+                ],
+                "page": {
+                    "number": 0,
+                    "size": 20,
+                    "totalCount": 1
+                }
+            }
+        },
+        {
+            "scenario": "U10",
+            "step": "getPayment first invoice payment",
+            "at": "2026-12-14T07:04:18Z",
+            "status": "success",
+            "response": {
+                "status": "PAID",
+                "id": "01a2735d411971c4bb917e1fa430b74c",
+                "transactionId": "01a2735d-4171-bf88-a8e5-e058f604a247",
+                "merchantId": "merchant-6761d14e-1125-4524-9682-c541fc9175f5",
+                "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e",
+                "method": {
+                    "type": "PaymentMethodCard",
+                    "card": {
+                        "publisher": "HYUNDAI_CARD",
+                        "issuer": "HYUNDAI_CARD",
+                        "brand": "AMEX",
+                        "type": "CREDIT",
+                        "ownerType": "PERSONAL",
+                        "bin": "[REDACTED]",
+                        "name": "현대카드",
+                        "number": "[REDACTED]"
+                    },
+                    "approvalNumber": "[REDACTED]",
+                    "installment": {
+                        "month": 0,
+                        "isInterestFree": false
+                    }
+                },
+                "channel": {
+                    "type": "TEST",
+                    "id": "channel-id-aa554b8e-0d27-4874-baed-d514962fcc13",
+                    "key": "channel-key-bd036437-f816-4652-a791-2965b513b6e7",
+                    "name": "wifinote-net-test",
+                    "pgProvider": "KCP_V2",
+                    "pgMerchantId": "A52Q7"
+                },
+                "version": "V2",
+                "billingKey": "[REDACTED]",
+                "requestedAt": "2026-12-14T07:03:41.175690851Z",
+                "updatedAt": "2026-12-14T07:03:41.437721419Z",
+                "statusChangedAt": "2026-12-14T07:03:41.175690851Z",
+                "orderName": "T-059 product",
+                "amount": {
+                    "total": 1000,
+                    "taxFree": 0,
+                    "vat": 91,
+                    "supply": 909,
+                    "discount": 0,
+                    "paid": 1000,
+                    "cancelled": 0,
+                    "cancelledTaxFree": 0
+                },
+                "currency": "KRW",
+                "customer": {
+                    "id": "t059-c1-059a89a3",
+                    "name": "T-059 probe C1",
+                    "email": "probe@example.com"
+                },
+                "origin": {
+                    "platformType": "API",
+                    "ipAddress": "0.0.0.0"
+                },
+                "promotionId": "",
+                "isCulturalExpense": false,
+                "products": [
+                    {
+                        "id": "t059-product-059a89a3",
+                        "name": "T-059 product",
+                        "amount": 1000,
+                        "quantity": 1
+                    }
+                ],
+                "paidAt": "2026-12-14T07:03:41Z",
+                "pgTxId": "26978088968236",
+                "pgResponse": "[REDACTED]",
+                "receiptUrl": "https://testpartner.kcp.co.kr/bill/card?cmd=card_bill&tno=26978088968236&order_no=01a2735d411971c4bb917e1fa430b74c&trade_mony=1000",
+                "disputes": []
+            }
+        },
+        {
+            "scenario": "U10",
+            "step": "getBillingKeyInfo customer billing key",
+            "at": "2026-12-14T07:04:18Z",
+            "status": "success",
+            "response": {
+                "status": "ISSUED",
+                "billingKey": "[REDACTED]",
+                "merchantId": "merchant-6761d14e-1125-4524-9682-c541fc9175f5",
+                "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e",
+                "methods": [
+                    {
+                        "type": "BillingKeyPaymentMethodCard",
+                        "card": {
+                            "publisher": "HYUNDAI_CARD",
+                            "issuer": "HYUNDAI_CARD",
+                            "brand": "AMEX",
+                            "type": "CREDIT",
+                            "ownerType": "PERSONAL",
+                            "bin": "[REDACTED]",
+                            "name": "현대카드",
+                            "number": "[REDACTED]"
+                        }
+                    }
+                ],
+                "channels": [
+                    {
+                        "type": "TEST",
+                        "id": "channel-id-aa554b8e-0d27-4874-baed-d514962fcc13",
+                        "key": "channel-key-bd036437-f816-4652-a791-2965b513b6e7",
+                        "name": "wifinote-net-test",
+                        "pgProvider": "KCP_V2",
+                        "pgMerchantId": "A52Q7"
+                    }
+                ],
+                "customer": {
+                    "id": "t059-c1-059a89a3",
+                    "name": "T-059 probe C1",
+                    "email": "probe@example.com"
+                },
+                "issueId": "t059-issue-1797231562417",
+                "issueName": "T-059 probe",
+                "requestedAt": "2026-12-14T06:59:22.73094863Z",
+                "issuedAt": "2026-12-14T07:03:40.772174675Z",
+                "pgBillingKeyIssueResponses": [
+                    {
+                        "type": "ISSUED",
+                        "channel": {
+                            "type": "TEST",
+                            "id": "channel-id-aa554b8e-0d27-4874-baed-d514962fcc13",
+                            "key": "channel-key-bd036437-f816-4652-a791-2965b513b6e7",
+                            "name": "wifinote-net-test",
+                            "pgProvider": "KCP_V2",
+                            "pgMerchantId": "A52Q7"
+                        },
+                        "pgTxId": "",
+                        "method": {
+                            "type": "BillingKeyPaymentMethodCard",
+                            "card": {
+                                "publisher": "HYUNDAI_CARD",
+                                "issuer": "HYUNDAI_CARD",
+                                "brand": "AMEX",
+                                "type": "CREDIT",
+                                "ownerType": "PERSONAL",
+                                "bin": "[REDACTED]",
+                                "name": "현대카드",
+                                "number": "[REDACTED]"
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        {
+            "scenario": "cleanup",
+            "step": "getSubscription S1",
+            "at": "2026-12-14T07:04:35Z",
+            "status": "success",
+            "response": {
+                "subscription": {
+                    "id": "t059-s1-059a89a3",
+                    "customerId": "t059-c1-059a89a3",
+                    "items": [
+                        {
+                            "productId": "t059-product-059a89a3",
+                            "quantity": 1
+                        }
+                    ],
+                    "interval": {
+                        "unit": "MONTH",
+                        "count": 1
+                    },
+                    "billStartDate": "2026-12-14",
+                    "anchorDate": "2026-12-14",
+                    "anchorTime": "16:03",
+                    "lastBilledAt": "2026-12-14T07:03:41.081052Z",
+                    "nextBillingAt": "2027-01-14T07:03:00Z",
+                    "discounts": [],
+                    "sendInvoiceEmail": false,
+                    "status": "ACTIVE",
+                    "metadata": [],
+                    "paymentOptions": [],
+                    "isTest": true,
+                    "createdAt": "2026-12-14T06:54:42.013814Z",
+                    "updatedAt": "2026-12-14T07:03:41.487531Z"
+                }
+            }
+        },
+        {
+            "scenario": "cleanup",
+            "step": "cancelSubscription S1",
+            "at": "2026-12-14T07:04:35Z",
+            "status": "success",
+            "response": {
+                "subscription": {
+                    "id": "t059-s1-059a89a3",
+                    "customerId": "t059-c1-059a89a3",
+                    "items": [
+                        {
+                            "productId": "t059-product-059a89a3",
+                            "quantity": 1
+                        }
+                    ],
+                    "interval": {
+                        "unit": "MONTH",
+                        "count": 1
+                    },
+                    "billStartDate": "2026-12-14",
+                    "anchorDate": "2026-12-14",
+                    "anchorTime": "16:03",
+                    "lastBilledAt": "2026-12-14T07:03:41.081052Z",
+                    "discounts": [],
+                    "sendInvoiceEmail": false,
+                    "status": "ENDED",
+                    "endedAt": "2026-12-14T07:04:35.703185Z",
+                    "endReason": "CANCELED",
+                    "metadata": [],
+                    "paymentOptions": [],
+                    "isTest": true,
+                    "createdAt": "2026-12-14T06:54:42.013814Z",
+                    "updatedAt": "2026-12-14T07:04:35.696888Z"
+                }
+            }
+        },
+        {
+            "scenario": "cleanup",
+            "step": "archiveSubscriptionProduct",
+            "at": "2026-12-14T07:04:45Z",
+            "status": "success",
+            "response": {
+                "product": {
+                    "id": "t059-product-059a89a3",
+                    "name": "T-059 product",
+                    "pricingType": "RECURRING",
+                    "interval": {
+                        "unit": "MONTH",
+                        "count": 1
+                    },
+                    "amount": 1000,
+                    "currency": "KRW",
+                    "billingPaused": false,
+                    "archived": true,
+                    "metadata": [],
+                    "createdAt": "2026-12-14T06:54:41.91028Z",
+                    "updatedAt": "2026-12-14T07:04:45.867055Z"
+                }
+            }
+        }
+    ],
+    "browserResults": [
+        {
+            "receivedAt": "2026-12-14T07:03:41Z",
+            "source": "promise",
+            "body": {
+                "sdkVersion": null,
+                "response": {
+                    "transactionType": "SUBSCRIPTION_REGISTRATION",
+                    "subscriptionId": "t059-s1-059a89a3",
+                    "paymentId": "01a2735d411971c4bb917e1fa430b74c",
+                    "billingKey": "[REDACTED]"
+                }
+            }
+        }
+    ],
+    "webhooks": [
+        {
+            "receivedAt": "2026-12-14T06:55:57Z",
+            "verified": true,
+            "webhookId": "webhook-01a27349-b7a5-7047-86c2-bbb803c1e150",
+            "body": {
+                "type": "Subscription.Ended",
+                "timestamp": "2026-12-14T06:42:20.709411Z",
+                "data": {
+                    "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e",
+                    "customerId": "t058-c1-e8f40f18",
+                    "subscriptionId": "t058-s3-e8f40f18-u11b"
+                }
+            }
+        },
+        {
+            "receivedAt": "2026-12-14T07:03:41Z",
+            "verified": true,
+            "webhookId": "webhook-01a2735d-4038-7358-b509-6101e29f8927",
+            "body": {
+                "type": "Customer.PaymentMethodRegistered",
+                "timestamp": "2026-12-14T07:03:40.856316Z",
+                "data": {
+                    "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e",
+                    "customerId": "t059-c1-059a89a3"
+                }
+            }
+        },
+        {
+            "receivedAt": "2026-12-14T07:03:41Z",
+            "verified": true,
+            "webhookId": "webhook-01a27355-077f-771a-893f-5574e5d04edb",
+            "body": {
+                "type": "Customer.Created",
+                "timestamp": "2026-12-14T06:54:42.047347Z",
+                "data": {
+                    "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e",
+                    "customerId": "t059-c1-059a89a3"
+                }
+            }
+        },
+        {
+            "receivedAt": "2026-12-14T07:03:41Z",
+            "verified": true,
+            "webhookId": "webhook-01a27355-0762-7666-8ed4-8a073f0698d2",
+            "body": {
+                "type": "Subscription.Created",
+                "timestamp": "2026-12-14T06:54:42.018480Z",
+                "data": {
+                    "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e",
+                    "customerId": "t059-c1-059a89a3",
+                    "subscriptionId": "t059-s1-059a89a3"
+                }
+            }
+        },
+        {
+            "receivedAt": "2026-12-14T07:03:41Z",
+            "verified": true,
+            "webhookId": "webhook-01a2735d-429d-74c3-85cd-b2bf66133253",
+            "body": {
+                "type": "Invoice.Paid",
+                "timestamp": "2026-12-14T07:03:41.469316Z",
+                "data": {
+                    "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e",
+                    "invoiceId": "inv-01a2735d-4119-71c4-bb91-7e1fa430b74c",
+                    "customerId": "t059-c1-059a89a3",
+                    "subscriptionId": "t059-s1-059a89a3"
+                }
+            }
+        },
+        {
+            "receivedAt": "2026-12-14T07:03:41Z",
+            "verified": true,
+            "webhookId": "webhook-01a2735d-42b9-757a-8a93-6bf21055782c",
+            "body": {
+                "type": "Subscription.Activated",
+                "timestamp": "2026-12-14T07:03:41.497361Z",
+                "data": {
+                    "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e",
+                    "customerId": "t059-c1-059a89a3",
+                    "subscriptionId": "t059-s1-059a89a3"
+                }
+            }
+        },
+        {
+            "receivedAt": "2026-12-14T07:04:35Z",
+            "verified": true,
+            "webhookId": "webhook-01a2735e-167d-7186-bdb0-f1c148a42617",
+            "body": {
+                "type": "Subscription.Ended",
+                "timestamp": "2026-12-14T07:04:35.709322Z",
+                "data": {
+                    "storeId": "store-720c15ca-0a45-4811-9e40-c8321ca05e8e",
+                    "customerId": "t059-c1-059a89a3",
+                    "subscriptionId": "t059-s1-059a89a3"
+                }
+            }
+        }
+    ]
+}

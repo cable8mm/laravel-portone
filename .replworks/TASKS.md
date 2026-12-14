@@ -678,8 +678,8 @@
     - Recorded observations: the webhooks and the next invoice after updateSubscription moves nextBillingDate (U11).
     - Report and index as T-057; the [UNVERIFIED] marks of U6, U8, U9, and U11 are cleared only after human confirmation.
 
-- [ ] T-059 Observe subscription pre-registration
-  - Satisfies: PRODUCT_SPEC.md External Systems "PortOne V2 subscriptions open items" U10
+- [x] T-059 Observe subscription pre-registration
+  - Satisfies: PRODUCT_SPEC.md External Systems "PortOne V2 subscriptions" U10
   - Depends on: T-057
   - Blocked by: a human operating the browser subscription registration window
   - External boundary: yes (verification task, browser)
@@ -739,9 +739,8 @@
   - Depends on: T-059, T-061
   - External boundary: yes (browser)
   - Acceptance criteria:
-    - EL-103 creates an INCOMPLETE record; EL-104 returns the values recorded by T-059 without a request.
+    - EL-103 creates an INCOMPLETE record with registration_secret stored encrypted; EL-104 returns storeId, channelKey, subscriptionId, and registrationSecret without a request; registration_secret is null once the record leaves INCOMPLETE.
     - Live: a pre-registered subscription completed in the browser becomes ACTIVE through webhooks, with SubscriptionStarted and PaymentCompleted.
-    - The [UNVERIFIED] mark of FLOW-009 is cleared only after human confirmation.
     - Unit tests and static checks pass.
 
 - [ ] T-065 Subscription catalog

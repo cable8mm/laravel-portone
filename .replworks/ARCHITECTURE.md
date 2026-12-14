@@ -31,7 +31,7 @@
 - **Payment event**: the one event of SCR-011 that a committed change of a Payment record produces. Computed together with the Precomputed outcome, held until the write commits, dispatched once by CMP-22 (RD-42).
 - **Webhook record**: one per webhook-id. The receiver writes it before any effect and marks it processed or failed afterwards; a processed record turns every later delivery of the same webhook-id into a no-op (RD-43).
 - **Billing key record**: owned by exactly one Billable reference. Lifecycle: PENDING -> ISSUED -> DELETED, PENDING -> FAILED, FAILED -> ISSUED, ISSUED -> DELETED. The billing key value is stored encrypted and leaves CMP-23 only toward CMP-08.
-- **Subscription record**: owned by exactly one Billable reference; mirrors one PortOne subscription identified by portone_subscription_id. PortOne owns its state; the Package overwrites the mirrored fields only by the subscription sync (SF-17, FR-172) and owns only failed_invoice_id, failed_attempts, and next_retry_at (FR-176, FR-177). Status follows FR-173: INCOMPLETE, ACTIVE, PAST_DUE, PAUSED, ENDED, and EXPIRED (set only by the Package after the last retry, FR-177). ENDED and EXPIRED are terminal.
+- **Subscription record**: owned by exactly one Billable reference; mirrors one PortOne subscription identified by portone_subscription_id. PortOne owns its state; the Package overwrites the mirrored fields only by the subscription sync (SF-17, FR-172) and owns only failed_invoice_id, failed_attempts, and next_retry_at (FR-176, FR-177). The registration secret of a pre-registered subscription is stored encrypted and cleared when the record leaves INCOMPLETE (FR-190, FR-172). Status follows FR-173: INCOMPLETE, ACTIVE, PAST_DUE, PAUSED, ENDED, and EXPIRED (set only by the Package after the last retry, FR-177). ENDED and EXPIRED are terminal.
 - **Subscription item record**: one per PortOne subscription item; replaced as a whole by the subscription sync.
 - **Subscription sync**: SF-17. Reading one subscription and its invoices from PortOne and recording them. The only reconciliation of subscriptions with PortOne.
 - **Single-payment Billable model**: a Billable model whose EL-069 returns true. Its Payment records are completed under exclusive access of the Billable reference, so that at most one becomes PAID (RD-44). Payment records whose for_subscription is true are exempt (FR-164, RD-52).
@@ -528,7 +528,7 @@ Runs inside the exclusive access of SF-2 or SF-7, after the lookup reported paid
 
 ### CMP-32 Subscription Ledger (EL-078, EL-080, EL-102)
 
-- Responsibilities: store Subscription and Subscription item records; look up by key, by portone_subscription_id (RD-55), and by Billable reference; select due PAST_DUE records and records that are not ENDED or EXPIRED; answer whether a Billable reference has a Subscription record in a given status set (FR-123); never delete (FR-144).
+- Responsibilities: store Subscription and Subscription item records, encrypt and decrypt registration_secret; look up by key, by portone_subscription_id (RD-55), and by Billable reference; select due PAST_DUE records and records that are not ENDED or EXPIRED; answer whether a Billable reference has a Subscription record in a given status set (FR-123); never delete (FR-144).
 - Owns: subscription storage. Does not own: decisions (CMP-24), sequencing and locks (CMP-25), PortOne (CMP-08).
 
 ## Component Responsibilities
