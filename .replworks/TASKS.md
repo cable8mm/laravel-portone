@@ -703,12 +703,13 @@
     - EL-049 keeps satisfying FR-089 to FR-091.
     - Unit tests and static checks pass.
 
-- [ ] T-061 Subscription start
-  - Satisfies: PRODUCT_SPEC.md SCR-013 (EL-079, EL-113, EL-114), FR-168 to FR-171, ERR-024, ERR-029, ERR-031, AC-116 to AC-118, AC-137; ARCHITECTURE.md SF-19
+- [x] T-061 Subscription start
+  - Satisfies: PRODUCT_SPEC.md SCR-013 (EL-079, EL-100, EL-113 to EL-115), FR-168 to FR-171, FR-187 (the discount check of a Coupon), ERR-024, ERR-029, ERR-030, ERR-031, AC-116 to AC-118, AC-130 (EL-079), AC-137; ARCHITECTURE.md SF-19
   - Depends on: T-060
   - External boundary: yes
   - Acceptance criteria:
     - EL-079 validates, registers the billing key on the PortOne subscription customer, creates the subscription, and returns an ACTIVE record with its items.
+    - EL-079 checks each Coupon before any request and sends it with createSubscription; a Coupon whose discount does not exist, is archived, or is past redeemBy throws InvalidCouponException (AC-130).
     - A failure after createSubscription leaves the record and the PortOne subscription; a later sync completes it (FR-171).
     - A live EL-079 with two products starts a subscription whose first invoice is paid; the Subscription record, the Subscription item records, and the Payment record match PortOne.
     - Unit tests and static checks pass.
@@ -726,12 +727,12 @@
     - Unit tests and static checks pass.
 
 - [ ] T-063 Subscription changes and coupons
-  - Satisfies: PRODUCT_SPEC.md SCR-013 (EL-081 to EL-083, EL-094 to EL-096, EL-098 to EL-100, EL-105 to EL-110, EL-115), FR-181 to FR-189, FR-195, ERR-027, ERR-029, ERR-030, FLOW-007 steps 6 to 8, AC-124, AC-126 to AC-131, AC-133; ARCHITECTURE.md SF-20
+  - Satisfies: PRODUCT_SPEC.md SCR-013 (EL-081 to EL-083, EL-094 to EL-096, EL-098, EL-099, EL-105 to EL-110), FR-181 to FR-189, FR-195, ERR-027, ERR-029, ERR-030, FLOW-007 steps 6 to 8, AC-124, AC-126 to AC-131, AC-133; ARCHITECTURE.md SF-20
   - Depends on: T-058, T-062
   - External boundary: yes
   - Acceptance criteria:
     - Each element sends exactly the one PortOne request of its FR and then syncs; a record in a status its FR does not accept throws ERR-027 without a request.
-    - Coupons are checked before any request (ERR-030); applied and removed discounts appear in discounts with status and remainingCount; EL-099 removes every application of the discount.
+    - EL-098 checks its Coupon by the discount check of T-061 before any request (ERR-030); applied and removed discounts appear in discounts with status and remainingCount; EL-099 removes every application of the discount.
     - Live: quantity change, product swap, a PERCENT coupon, pause and unpause, cancel at period end and resume, billing date change, and cancelNow each match PortOne after the call.
     - Unit tests and static checks pass.
 

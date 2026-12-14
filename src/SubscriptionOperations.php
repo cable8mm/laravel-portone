@@ -8,7 +8,10 @@ use Cable8mm\LaravelPortone\Events\PaymentEventSource;
 use Cable8mm\LaravelPortone\Events\SubscriptionEvent;
 use Cable8mm\LaravelPortone\Exceptions\AmountMismatchException;
 use Cable8mm\LaravelPortone\Exceptions\ConfigurationException;
+use Cable8mm\LaravelPortone\Exceptions\InvalidBillingKeyException;
+use Cable8mm\LaravelPortone\Exceptions\InvalidCouponException;
 use Cable8mm\LaravelPortone\Exceptions\PaymentNotPaidException;
+use Cable8mm\LaravelPortone\Models\BillingKey;
 use Cable8mm\LaravelPortone\Models\Subscription;
 use Cable8mm\PortonePhp\Exception\PortOneException;
 use Closure;
@@ -19,7 +22,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * 구독 흐름을 조율하는 서비스(CMP-25). 지금은 구독 동기화(SF-17)를 맡는다.
+ * 구독 흐름을 조율하는 서비스(CMP-25). 구독 시작(SF-19)과 구독 동기화(SF-17)를 맡는다.
  *
  * PortOne 요청은 SubscriptionGateway로, 결제 레코드는 PaymentOperations로, 판단은 SubscriptionLifecycle로, 저장은
  * SubscriptionLedger로, 이벤트는 EventDispatcher로 넘긴다. 구독 기록의 배타 접근은 애플리케이션 캐시의 원자적 잠금이며
@@ -33,12 +36,17 @@ class SubscriptionOperations
     /** 다른 작업이 잡은 잠금을 기다리는 최대 초. */
     private const LOCK_WAIT_SECONDS = 120;
 
+    /** 할인 사용 기한(redeemBy)을 비교하는 날짜의 시간대. */
+    private const PORTONE_TIMEZONE = 'Asia/Seoul';
+
     public function __construct(
         private readonly SubscriptionGateway $gateway,
         private readonly SubscriptionLedger $subscriptions,
         private readonly SubscriptionLifecycle $lifecycle,
         private readonly PaymentOperations $payments,
         private readonly EventDispatcher $events,
+        private readonly BillingKeyRegistry $billingKeys,
+        private readonly CustomerRegistry $customers,
     ) {}
 
     /**
@@ -52,6 +60,69 @@ class SubscriptionOperations
     public function subscriptions(Model $billable): MorphMany
     {
         return $this->subscriptions->subscriptions($billable);
+    }
+
+    /**
+     * 빌링키를 PortOne 구독 고객에 등록하고 구독을 시작한다(FR-168 to FR-171, SF-19).
+     *
+     * 이름·항목·빌링키·쿠폰을 모두 확인한 뒤에야 PortOne에 쓰는 요청을 보낸다. createSubscription이 성공한 뒤의 단계가
+     * 실패해도 PortOne 구독과 구독 기록은 남고, 나중의 웹훅이나 portone:sync-subscriptions가 기록을 채운다(FR-171).
+     *
+     * @param  Model  $billable  구독을 소유할 Billable 모델
+     * @param  string  $issueId  이 모델의 ISSUED 빌링키 기록의 Issue ID
+     * @param  string  $name  구독 이름(빈 문자열 불가)
+     * @param  array<array-key, mixed>  $items  상품 ID => 수량, 또는 키 없는 상품 ID(수량 1)
+     * @param  array<array-key, mixed>  $coupons  Coupon 목록
+     * @param  bool|null  $sendInvoiceEmail  PortOne 청구서 이메일 발송 여부, null이면 PortOne 기본값
+     * @return Subscription 동기화한 구독 기록
+     *
+     * @throws \InvalidArgumentException 이름이 비었거나, 항목이 없거나, 수량이 1보다 작거나, 쿠폰이 Coupon이 아닐 때(요청 없음)
+     * @throws InvalidBillingKeyException 빌링키 기록이 이 모델의 ISSUED 기록이 아닐 때(요청 없음)
+     * @throws InvalidCouponException 쿠폰의 할인이 없거나, 보관되었거나, 사용 기한이 지났을 때(쓰는 요청 없음)
+     * @throws ConfigurationException API Secret이 설정되지 않았을 때(요청 없음)
+     * @throws PortOneException PortOne이 요청을 거절했을 때(원문 그대로)
+     */
+    public function subscribe(Model $billable, string $issueId, string $name, array $items, array $coupons, ?bool $sendInvoiceEmail): Subscription
+    {
+        $items = $this->items($name, $items);
+        $coupons = $this->coupons($coupons);
+
+        [$billingKeyId, $billingKey] = $this->billingKeys->withExclusiveAccess($billable, $issueId, function (?BillingKey $record): array {
+            $billingKey = $record?->status === 'ISSUED' ? $this->billingKeys->plainKey($record) : null;
+
+            if ($record === null || $billingKey === null) {
+                throw new InvalidBillingKeyException('The billing key is not an issued billing key of this Billable model.');
+            }
+
+            return [$record->id, $billingKey];
+        });
+
+        // ERR-028: without the API Secret no request is sent and no Customer record is created.
+        $this->gateway->assertConfigured();
+
+        foreach ($coupons as $coupon) {
+            $this->assertRedeemable($coupon);
+        }
+
+        $customerId = $this->customers->ensureId($billable);
+        $this->gateway->createSubscriptionCustomer($customerId, $this->customerName($billable, $customerId), $this->customerEmail($billable), $billingKey);
+        $this->customers->setSubscriptionBillingKey($billable, $billingKeyId);
+
+        $remote = $this->gateway->createSubscription(
+            $customerId,
+            $items,
+            array_map(static fn (Coupon $coupon): array => $coupon->toPortOne(), $coupons),
+            $sendInvoiceEmail,
+        );
+        $portoneSubscriptionId = $remote['id'] ?? null;
+
+        if (! is_string($portoneSubscriptionId) || $portoneSubscriptionId === '') {
+            throw new \UnexpectedValueException('PortOne created a subscription without an id.');
+        }
+
+        $record = $this->subscriptions->create($billable, $portoneSubscriptionId, $name);
+
+        return $this->sync($record->id, PaymentEventSource::Subscription);
     }
 
     /**
@@ -186,5 +257,114 @@ class SubscriptionOperations
     {
         return Cache::lock('portone-subscription:'.$subscriptionId, self::LOCK_SECONDS)
             ->block(self::LOCK_WAIT_SECONDS, $operation);
+    }
+
+    /**
+     * 구독 이름과 항목을 확인하고 PortOne 항목 목록으로 바꾼다(FR-168, ERR-029).
+     *
+     * @param  string  $name  구독 이름
+     * @param  array<array-key, mixed>  $items  상품 ID => 수량, 또는 키 없는 상품 ID(수량 1)
+     * @return list<array{productId: string, quantity: int}>
+     *
+     * @throws \InvalidArgumentException 이름이 비었거나, 항목이 없거나, 수량이 1보다 작거나, 항목 모양이 틀렸을 때
+     */
+    private function items(string $name, array $items): array
+    {
+        if ($name === '') {
+            throw new \InvalidArgumentException('A subscription name must not be empty.');
+        }
+
+        if ($items === []) {
+            throw new \InvalidArgumentException('A subscription must have at least one item.');
+        }
+
+        $list = [];
+
+        foreach ($items as $key => $value) {
+            [$productId, $quantity] = is_int($key) ? [$value, 1] : [$key, $value];
+
+            if (! is_string($productId) || $productId === '' || ! is_int($quantity)) {
+                throw new \InvalidArgumentException('Subscription items must map product ids to integer quantities.');
+            }
+
+            if ($quantity < 1) {
+                throw new \InvalidArgumentException('A subscription item quantity must be at least 1.');
+            }
+
+            $list[] = ['productId' => $productId, 'quantity' => $quantity];
+        }
+
+        return $list;
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $coupons  Coupon 목록
+     * @return list<Coupon>
+     *
+     * @throws \InvalidArgumentException Coupon이 아닌 값이 있을 때
+     */
+    private function coupons(array $coupons): array
+    {
+        $list = [];
+
+        foreach ($coupons as $coupon) {
+            if (! $coupon instanceof Coupon) {
+                throw new \InvalidArgumentException('Coupons must be '.Coupon::class.' values.');
+            }
+
+            $list[] = $coupon;
+        }
+
+        return $list;
+    }
+
+    /**
+     * 쿠폰의 할인을 PortOne에서 읽고, 없거나 보관되었거나 사용 기한(redeemBy, Asia/Seoul 날짜)이 오늘보다 앞서면
+     * 거절한다(FR-187, ERR-030). T-058 관측: 기한 다음 날부터 PortOne이 새 적용을 거절한다.
+     *
+     * @throws InvalidCouponException 쓸 수 없는 할인일 때
+     * @throws PortOneException PortOne이 다른 이유로 조회를 거절했을 때(원문 그대로)
+     */
+    private function assertRedeemable(Coupon $coupon): void
+    {
+        try {
+            $discount = $this->gateway->discount($coupon->discountId);
+        } catch (PortOneException $exception) {
+            if ($exception->errorType === 'SUBSCRIPTION_DISCOUNT_NOT_FOUND') {
+                throw new InvalidCouponException($coupon->discountId, 'The coupon discount does not exist.', $exception);
+            }
+
+            throw $exception;
+        }
+
+        if (($discount['archived'] ?? false) === true) {
+            throw new InvalidCouponException($coupon->discountId, 'The coupon discount is archived.');
+        }
+
+        $redeemBy = $discount['redeemBy'] ?? null;
+
+        if (is_string($redeemBy) && $redeemBy < now(self::PORTONE_TIMEZONE)->toDateString()) {
+            throw new InvalidCouponException($coupon->discountId, 'The coupon discount can no longer be redeemed.');
+        }
+    }
+
+    /**
+     * PortOne 구독 고객 이름(EL-113). Billable 트레이트의 portoneCustomerName()을 쓰고, 없으면 그 기본값을 쓴다.
+     */
+    private function customerName(Model $billable, string $customerId): string
+    {
+        $name = method_exists($billable, 'portoneCustomerName') ? $billable->portoneCustomerName() : $billable->getAttribute('name');
+
+        return is_string($name) && $name !== '' ? $name : $customerId;
+    }
+
+    /**
+     * PortOne 구독 고객 이메일(EL-114). Billable 트레이트의 portoneCustomerEmail()을 쓰고, 없으면 그 기본값을 쓴다.
+     */
+    private function customerEmail(Model $billable): ?string
+    {
+        $email = method_exists($billable, 'portoneCustomerEmail') ? $billable->portoneCustomerEmail() : $billable->getAttribute('email');
+
+        return is_string($email) && $email !== '' ? $email : null;
     }
 }
