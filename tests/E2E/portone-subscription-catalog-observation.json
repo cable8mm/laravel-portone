@@ -1,0 +1,653 @@
+{
+	"recordedAt": "2026-12-14T12:14:01+00:00",
+	"client": "cable8mm/portone-php through cable8mm/laravel-portone",
+	"responses": {
+		"createProduct": {
+			"product": {
+				"id": "t065-p-9320b4ac",
+				"name": "T-065 product",
+				"pricingType": "RECURRING",
+				"interval": {
+					"unit": "MONTH",
+					"count": 1
+				},
+				"amount": 1000,
+				"currency": "KRW",
+				"billingPaused": false,
+				"archived": false,
+				"metadata": [],
+				"createdAt": "2026-12-14T12:13:59.47319Z",
+				"updatedAt": "2026-12-14T12:13:59.47319Z"
+			}
+		},
+		"createOneTimeProduct": {
+			"product": {
+				"id": "t065-p-9320b4ac-once",
+				"name": "T-065 one-time",
+				"pricingType": "ONE_TIME",
+				"amount": 500,
+				"currency": "KRW",
+				"billingPaused": false,
+				"archived": false,
+				"metadata": [],
+				"createdAt": "2026-12-14T12:13:59.560206Z",
+				"updatedAt": "2026-12-14T12:13:59.560206Z"
+			}
+		},
+		"products": {
+			"items": [
+				{
+					"id": "t065-p-9320b4ac-once",
+					"name": "T-065 one-time",
+					"pricingType": "ONE_TIME",
+					"amount": 500,
+					"currency": "KRW",
+					"billingPaused": false,
+					"archived": false,
+					"metadata": [],
+					"createdAt": "2026-12-14T12:13:59.560206Z",
+					"updatedAt": "2026-12-14T12:13:59.560206Z"
+				},
+				{
+					"id": "t065-p-9320b4ac",
+					"name": "T-065 product",
+					"pricingType": "RECURRING",
+					"interval": {
+						"unit": "MONTH",
+						"count": 1
+					},
+					"amount": 1000,
+					"currency": "KRW",
+					"billingPaused": false,
+					"archived": false,
+					"metadata": [],
+					"createdAt": "2026-12-14T12:13:59.47319Z",
+					"updatedAt": "2026-12-14T12:13:59.47319Z"
+				},
+				{
+					"id": "t065-p-216b4357-once",
+					"name": "T-065 one-time",
+					"pricingType": "ONE_TIME",
+					"amount": 500,
+					"currency": "KRW",
+					"billingPaused": false,
+					"archived": true,
+					"metadata": [],
+					"createdAt": "2026-12-14T12:13:33.691917Z",
+					"updatedAt": "2026-12-14T12:13:33.943693Z"
+				},
+				{
+					"id": "t065-p-216b4357",
+					"name": "T-065 product",
+					"pricingType": "RECURRING",
+					"interval": {
+						"unit": "MONTH",
+						"count": 1
+					},
+					"amount": 1000,
+					"currency": "KRW",
+					"billingPaused": false,
+					"archived": true,
+					"metadata": [],
+					"createdAt": "2026-12-14T12:13:33.611718Z",
+					"updatedAt": "2026-12-14T12:13:33.864894Z"
+				},
+				{
+					"id": "t065-p-857fb1b9-once",
+					"name": "T-065 one-time",
+					"pricingType": "ONE_TIME",
+					"amount": 500,
+					"currency": "KRW",
+					"billingPaused": false,
+					"archived": true,
+					"metadata": [],
+					"createdAt": "2026-12-14T12:05:17.142243Z",
+					"updatedAt": "2026-12-14T12:05:17.456295Z"
+				},
+				{
+					"id": "t065-p-857fb1b9",
+					"name": "T-065 product",
+					"pricingType": "RECURRING",
+					"interval": {
+						"unit": "MONTH",
+						"count": 1
+					},
+					"amount": 1000,
+					"currency": "KRW",
+					"billingPaused": false,
+					"archived": true,
+					"metadata": [],
+					"createdAt": "2026-12-14T12:05:17.023062Z",
+					"updatedAt": "2026-12-14T12:05:17.345775Z"
+				},
+				{
+					"id": "t065-p-a42821bf-once",
+					"name": "T-065 one-time",
+					"pricingType": "ONE_TIME",
+					"amount": 500,
+					"currency": "KRW",
+					"billingPaused": false,
+					"archived": true,
+					"metadata": [],
+					"createdAt": "2026-12-14T12:05:09.107517Z",
+					"updatedAt": "2026-12-14T12:05:09.448035Z"
+				},
+				{
+					"id": "t065-p-a42821bf",
+					"name": "T-065 product",
+					"pricingType": "RECURRING",
+					"interval": {
+						"unit": "MONTH",
+						"count": 1
+					},
+					"amount": 1000,
+					"currency": "KRW",
+					"billingPaused": false,
+					"archived": true,
+					"metadata": [],
+					"createdAt": "2026-12-14T12:05:08.9993Z",
+					"updatedAt": "2026-12-14T12:05:09.333701Z"
+				},
+				{
+					"id": "t064-p1-7db89aa5",
+					"name": "T-064 P1",
+					"pricingType": "RECURRING",
+					"interval": {
+						"unit": "MONTH",
+						"count": 1
+					},
+					"amount": 1000,
+					"currency": "KRW",
+					"billingPaused": false,
+					"archived": true,
+					"metadata": [],
+					"createdAt": "2026-12-14T11:54:53.029927Z",
+					"updatedAt": "2026-12-14T11:59:30.789065Z"
+				},
+				{
+					"id": "t063-p2-2daa8bff",
+					"name": "T-063 P2",
+					"pricingType": "RECURRING",
+					"interval": {
+						"unit": "MONTH",
+						"count": 1
+					},
+					"amount": 2000,
+					"currency": "KRW",
+					"billingPaused": false,
+					"archived": true,
+					"metadata": [],
+					"createdAt": "2026-12-14T11:47:28.769744Z",
+					"updatedAt": "2026-12-14T11:47:34.195121Z"
+				},
+				{
+					"id": "t063-p1-2daa8bff",
+					"name": "T-063 P1",
+					"pricingType": "RECURRING",
+					"interval": {
+						"unit": "MONTH",
+						"count": 1
+					},
+					"amount": 1000,
+					"currency": "KRW",
+					"billingPaused": false,
+					"archived": true,
+					"metadata": [],
+					"createdAt": "2026-12-14T11:47:28.710114Z",
+					"updatedAt": "2026-12-14T11:47:34.133179Z"
+				},
+				{
+					"id": "portone-php-e2e-product-f9815536",
+					"name": "portone-php e2e product",
+					"pricingType": "RECURRING",
+					"interval": {
+						"unit": "MONTH",
+						"count": 1
+					},
+					"amount": 1000,
+					"currency": "KRW",
+					"billingPaused": false,
+					"archived": true,
+					"metadata": [],
+					"createdAt": "2026-12-14T11:36:12.409994Z",
+					"updatedAt": "2026-12-14T11:36:13.908673Z"
+				},
+				{
+					"id": "t062-p1-47a93183",
+					"name": "T-062 P1",
+					"pricingType": "RECURRING",
+					"interval": {
+						"unit": "MONTH",
+						"count": 1
+					},
+					"amount": 1000,
+					"currency": "KRW",
+					"billingPaused": false,
+					"archived": true,
+					"metadata": [],
+					"createdAt": "2026-12-14T11:27:28.341544Z",
+					"updatedAt": "2026-12-14T11:28:02.170227Z"
+				},
+				{
+					"id": "t061-p2-fe3b351e",
+					"name": "T-061 P2",
+					"pricingType": "RECURRING",
+					"interval": {
+						"unit": "MONTH",
+						"count": 1
+					},
+					"amount": 2000,
+					"currency": "KRW",
+					"billingPaused": false,
+					"archived": true,
+					"metadata": [],
+					"createdAt": "2026-12-14T11:16:47.749445Z",
+					"updatedAt": "2026-12-14T11:16:50.315967Z"
+				},
+				{
+					"id": "t061-p1-fe3b351e",
+					"name": "T-061 P1",
+					"pricingType": "RECURRING",
+					"interval": {
+						"unit": "MONTH",
+						"count": 1
+					},
+					"amount": 1000,
+					"currency": "KRW",
+					"billingPaused": false,
+					"archived": true,
+					"metadata": [],
+					"createdAt": "2026-12-14T11:16:47.68457Z",
+					"updatedAt": "2026-12-14T11:16:50.213078Z"
+				},
+				{
+					"id": "t059-product-059a89a3",
+					"name": "T-059 product",
+					"pricingType": "RECURRING",
+					"interval": {
+						"unit": "MONTH",
+						"count": 1
+					},
+					"amount": 1000,
+					"currency": "KRW",
+					"billingPaused": false,
+					"archived": true,
+					"metadata": [],
+					"createdAt": "2026-12-14T06:54:41.91028Z",
+					"updatedAt": "2026-12-14T07:04:45.867055Z"
+				},
+				{
+					"id": "t058-p1-e8f40f18-u11b",
+					"name": "T-058 P6",
+					"pricingType": "RECURRING",
+					"interval": {
+						"unit": "MONTH",
+						"count": 1
+					},
+					"amount": 1000,
+					"currency": "KRW",
+					"billingPaused": false,
+					"archived": true,
+					"metadata": [],
+					"createdAt": "2026-12-12T15:28:09.541321Z",
+					"updatedAt": "2026-12-14T06:42:31.012295Z"
+				},
+				{
+					"id": "t058-p1-e8f40f18-u11",
+					"name": "T-058 P4",
+					"pricingType": "RECURRING",
+					"interval": {
+						"unit": "MONTH",
+						"count": 1
+					},
+					"amount": 1000,
+					"currency": "KRW",
+					"billingPaused": false,
+					"archived": true,
+					"metadata": [],
+					"createdAt": "2026-12-11T15:25:05.882186Z",
+					"updatedAt": "2026-12-12T15:27:35.185215Z"
+				},
+				{
+					"id": "t058-p3-e8f40f18",
+					"name": "T-058 P3",
+					"pricingType": "RECURRING",
+					"interval": {
+						"unit": "YEAR",
+						"count": 1
+					},
+					"amount": 1000,
+					"currency": "KRW",
+					"billingPaused": false,
+					"archived": true,
+					"metadata": [],
+					"createdAt": "2026-12-11T03:03:58.915069Z",
+					"updatedAt": "2026-12-11T03:04:20.015128Z"
+				},
+				{
+					"id": "t058-p2-e8f40f18",
+					"name": "T-058 P2",
+					"pricingType": "RECURRING",
+					"interval": {
+						"unit": "MONTH",
+						"count": 1
+					},
+					"amount": 2500,
+					"currency": "KRW",
+					"billingPaused": false,
+					"archived": true,
+					"metadata": [],
+					"createdAt": "2026-12-11T03:03:58.805048Z",
+					"updatedAt": "2026-12-11T15:24:48.685201Z"
+				}
+			],
+			"page": {
+				"number": 0,
+				"size": 20,
+				"totalCount": 24
+			}
+		},
+		"archiveProduct": {
+			"product": {
+				"id": "t065-p-9320b4ac",
+				"name": "T-065 product",
+				"pricingType": "RECURRING",
+				"interval": {
+					"unit": "MONTH",
+					"count": 1
+				},
+				"amount": 1000,
+				"currency": "KRW",
+				"billingPaused": false,
+				"archived": true,
+				"metadata": [],
+				"createdAt": "2026-12-14T12:13:59.47319Z",
+				"updatedAt": "2026-12-14T12:13:59.714164Z"
+			}
+		},
+		"createDiscount": {
+			"discount": {
+				"id": "t065-d-9320b4ac",
+				"name": "T-065 300 KRW",
+				"type": "AMOUNT",
+				"value": 300,
+				"currency": "KRW",
+				"redeemBy": "2027-01-13",
+				"archived": false,
+				"createdAt": "2026-12-14T12:13:59.874013Z",
+				"updatedAt": "2026-12-14T12:13:59.874013Z"
+			}
+		},
+		"discounts": {
+			"items": [
+				{
+					"id": "t065-d-9320b4ac",
+					"name": "T-065 300 KRW",
+					"type": "AMOUNT",
+					"value": 300,
+					"currency": "KRW",
+					"redeemBy": "2027-01-13",
+					"archived": false,
+					"createdAt": "2026-12-14T12:13:59.874013Z",
+					"updatedAt": "2026-12-14T12:13:59.874013Z"
+				},
+				{
+					"id": "t065-d-216b4357",
+					"name": "T-065 300 KRW",
+					"type": "AMOUNT",
+					"value": 300,
+					"currency": "KRW",
+					"redeemBy": "2027-01-13",
+					"archived": true,
+					"createdAt": "2026-12-14T12:13:34.029847Z",
+					"updatedAt": "2026-12-14T12:13:34.390409Z"
+				},
+				{
+					"id": "t065-d-857fb1b9",
+					"name": "T-065 300 KRW",
+					"type": "AMOUNT",
+					"value": 300,
+					"currency": "KRW",
+					"redeemBy": "2027-01-13",
+					"archived": true,
+					"createdAt": "2026-12-14T12:05:17.591475Z",
+					"updatedAt": "2026-12-14T12:05:18.040727Z"
+				},
+				{
+					"id": "t065-d-a42821bf",
+					"name": "T-065 300 KRW",
+					"type": "AMOUNT",
+					"value": 300,
+					"currency": "KRW",
+					"redeemBy": "2027-01-13",
+					"archived": true,
+					"createdAt": "2026-12-14T12:05:09.583861Z",
+					"updatedAt": "2026-12-14T12:05:10.0561Z"
+				},
+				{
+					"id": "t063-d-percent-2daa8bff",
+					"name": "T-063 10%",
+					"type": "PERCENT",
+					"value": 10,
+					"archived": true,
+					"createdAt": "2026-12-14T11:47:28.875763Z",
+					"updatedAt": "2026-12-14T11:47:34.258022Z"
+				},
+				{
+					"id": "t058-d-today-e8f40f18",
+					"name": "T-058 today",
+					"type": "PERCENT",
+					"value": 5,
+					"redeemBy": "2026-12-11",
+					"archived": true,
+					"createdAt": "2026-12-11T03:03:59.571407Z",
+					"updatedAt": "2026-12-11T15:24:49.055197Z"
+				},
+				{
+					"id": "t058-d-archived-e8f40f18",
+					"name": "T-058 archived",
+					"type": "PERCENT",
+					"value": 5,
+					"archived": true,
+					"createdAt": "2026-12-11T03:03:59.303176Z",
+					"updatedAt": "2026-12-11T03:03:59.401189Z"
+				},
+				{
+					"id": "t058-d-percent2-e8f40f18",
+					"name": "T-058 20%",
+					"type": "PERCENT",
+					"value": 20,
+					"archived": true,
+					"createdAt": "2026-12-11T03:03:59.209584Z",
+					"updatedAt": "2026-12-11T15:24:48.906618Z"
+				},
+				{
+					"id": "t058-d-amount-e8f40f18",
+					"name": "T-058 300 KRW",
+					"type": "AMOUNT",
+					"value": 300,
+					"currency": "KRW",
+					"archived": true,
+					"createdAt": "2026-12-11T03:03:59.122219Z",
+					"updatedAt": "2026-12-11T15:24:48.832185Z"
+				},
+				{
+					"id": "t058-d-percent-e8f40f18",
+					"name": "T-058 10%",
+					"type": "PERCENT",
+					"value": 10,
+					"archived": true,
+					"createdAt": "2026-12-11T03:03:59.043876Z",
+					"updatedAt": "2026-12-11T15:24:48.764276Z"
+				},
+				{
+					"id": "portone-php-subwh-discount-715dbbd3",
+					"name": "portone-php probe discount",
+					"type": "AMOUNT",
+					"value": 100,
+					"currency": "KRW",
+					"archived": true,
+					"createdAt": "2026-12-10T05:21:11.984715Z",
+					"updatedAt": "2026-12-10T05:22:34.440741Z"
+				}
+			],
+			"page": {
+				"number": 0,
+				"size": 20,
+				"totalCount": 11
+			}
+		},
+		"archiveDiscount": {
+			"discount": {
+				"id": "t065-d-9320b4ac",
+				"name": "T-065 300 KRW",
+				"type": "AMOUNT",
+				"value": 300,
+				"currency": "KRW",
+				"redeemBy": "2027-01-13",
+				"archived": true,
+				"createdAt": "2026-12-14T12:13:59.874013Z",
+				"updatedAt": "2026-12-14T12:14:00.050384Z"
+			}
+		},
+		"unarchiveDiscount": {
+			"discount": {
+				"id": "t065-d-9320b4ac",
+				"name": "T-065 300 KRW",
+				"type": "AMOUNT",
+				"value": 300,
+				"currency": "KRW",
+				"redeemBy": "2027-01-13",
+				"archived": false,
+				"createdAt": "2026-12-14T12:13:59.874013Z",
+				"updatedAt": "2026-12-14T12:14:00.153632Z"
+			}
+		},
+		"archiveMissingProduct": {
+			"exception": "Cable8mm\\PortonePhp\\Exception\\UnknownException",
+			"message": "\uad6c\ub3c5 \uc0c1\ud488\uc744 \ucc3e\uc744 \uc218 \uc5c6\uc2b5\ub2c8\ub2e4."
+		},
+		"createInvoiceEmailTemplate": {
+			"invoiceEmailTemplate": {
+				"id": "invoice-email-template-01a27479-5cc4-7681-8627-82008b790cf8",
+				"name": "T-065 template 9320b4ac",
+				"senders": {
+					"koKr": {
+						"companyName": "T-065 \uc0c1\uc810",
+						"email": "billing@example.com"
+					}
+				},
+				"fromEmail": {
+					"type": "PORTONE"
+				},
+				"events": [
+					"PAID"
+				],
+				"isActive": false,
+				"createdAt": "2026-12-14T12:14:00.388284Z",
+				"updatedAt": "2026-12-14T12:14:00.388284Z"
+			}
+		},
+		"invoiceEmailTemplates": {
+			"items": [
+				{
+					"id": "invoice-email-template-01a27479-5cc4-7681-8627-82008b790cf8",
+					"name": "T-065 template 9320b4ac",
+					"senders": {
+						"koKr": {
+							"companyName": "T-065 \uc0c1\uc810",
+							"email": "billing@example.com"
+						}
+					},
+					"fromEmail": {
+						"type": "PORTONE"
+					},
+					"events": [
+						"PAID"
+					],
+					"isActive": false,
+					"createdAt": "2026-12-14T12:14:00.388284Z",
+					"updatedAt": "2026-12-14T12:14:00.388284Z"
+				}
+			],
+			"page": {
+				"number": 0,
+				"size": 20,
+				"totalCount": 1
+			}
+		},
+		"updateInvoiceEmailTemplate": {
+			"invoiceEmailTemplate": {
+				"id": "invoice-email-template-01a27479-5cc4-7681-8627-82008b790cf8",
+				"name": "T-065 template 9320b4ac updated",
+				"senders": {
+					"koKr": {
+						"companyName": "T-065 \uc0c1\uc810",
+						"email": "billing@example.com"
+					}
+				},
+				"fromEmail": {
+					"type": "PORTONE"
+				},
+				"events": [
+					"PAID",
+					"REFUNDED"
+				],
+				"isActive": false,
+				"createdAt": "2026-12-14T12:14:00.388284Z",
+				"updatedAt": "2026-12-14T12:14:00.568623Z"
+			}
+		},
+		"activateInvoiceEmailTemplate": {
+			"invoiceEmailTemplate": {
+				"id": "invoice-email-template-01a27479-5cc4-7681-8627-82008b790cf8",
+				"name": "T-065 template 9320b4ac updated",
+				"senders": {
+					"koKr": {
+						"companyName": "T-065 \uc0c1\uc810",
+						"email": "billing@example.com"
+					}
+				},
+				"fromEmail": {
+					"type": "PORTONE"
+				},
+				"events": [
+					"PAID",
+					"REFUNDED"
+				],
+				"isActive": true,
+				"createdAt": "2026-12-14T12:14:00.388284Z",
+				"updatedAt": "2026-12-14T12:14:00.659067Z"
+			}
+		},
+		"deleteActiveInvoiceEmailTemplate": {
+			"exception": "Cable8mm\\PortonePhp\\Exception\\UnknownException",
+			"message": "\ud65c\uc131 \ud15c\ud50c\ub9bf\uc740 \ube44\ud65c\uc131\ud654\ud55c \ub4a4 \uc0ad\uc81c\ud560 \uc218 \uc788\uc2b5\ub2c8\ub2e4."
+		},
+		"deactivateInvoiceEmailTemplate": {
+			"invoiceEmailTemplate": {
+				"id": "invoice-email-template-01a27479-5cc4-7681-8627-82008b790cf8",
+				"name": "T-065 template 9320b4ac updated",
+				"senders": {
+					"koKr": {
+						"companyName": "T-065 \uc0c1\uc810",
+						"email": "billing@example.com"
+					}
+				},
+				"fromEmail": {
+					"type": "PORTONE"
+				},
+				"events": [
+					"PAID",
+					"REFUNDED"
+				],
+				"isActive": false,
+				"createdAt": "2026-12-14T12:14:00.388284Z",
+				"updatedAt": "2026-12-14T12:14:00.827312Z"
+			}
+		},
+		"deleteInvoiceEmailTemplate": {
+			"invoiceEmailTemplateId": "invoice-email-template-01a27479-5cc4-7681-8627-82008b790cf8"
+		}
+	}
+}
