@@ -141,6 +141,41 @@ class SubscriptionLifecycle
     }
 
     /**
+     * 청구서 결제가 failed_attempts번째로 실패했을 때 다음 재시도 시각을 정한다(FR-177, EL-058). 재시도 대기 목록의
+     * 항목 수를 넘으면 null(만료)이다.
+     *
+     * @param  int  $failedAttempts  이번 실패를 더한 실패 횟수(1부터)
+     * @param  CarbonInterface  $now  현재 시각
+     */
+    public function nextRetryAt(int $failedAttempts, CarbonInterface $now): ?CarbonInterface
+    {
+        $days = $this->retryDays()[$failedAttempts - 1] ?? null;
+
+        return $days === null ? null : CarbonImmutable::instance($now)->addDays($days);
+    }
+
+    /**
+     * subscription_retry_after(EL-058)의 대기 일수 목록. 쉼표로 나눈 정수이며, 정수가 아닌 항목은 건너뛴다.
+     *
+     * @return list<int>
+     */
+    private function retryDays(): array
+    {
+        $value = config('portone.subscription_retry_after');
+        $days = [];
+
+        foreach (explode(',', is_string($value) && $value !== '' ? $value : '1,3,5') as $entry) {
+            $entry = trim($entry);
+
+            if (preg_match('/^\d+$/', $entry) === 1) {
+                $days[] = (int) $entry;
+            }
+        }
+
+        return $days;
+    }
+
+    /**
      * 할인 적용을 "discountId appliesTo종류" 키로 모은다.
      *
      * @param  list<array{discountId: string, appliesTo: array<string, mixed>}>  $discounts

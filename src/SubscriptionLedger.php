@@ -66,6 +66,34 @@ class SubscriptionLedger
     }
 
     /**
+     * PortOne 구독 ID로 구독 기록을 찾는다(RD-55).
+     *
+     * @param  string  $portoneSubscriptionId  PortOne 구독 ID
+     */
+    public function findByPortOneId(string $portoneSubscriptionId): ?Subscription
+    {
+        return Subscription::query()->where('portone_subscription_id', $portoneSubscriptionId)->first();
+    }
+
+    /**
+     * 재시도할 때가 된(PAST_DUE이고 next_retry_at이 지금보다 늦지 않은) 구독 기록의 키를 모든 Billable 모델에서
+     * 고른다(FR-179, RD-50).
+     *
+     * @return list<int> 키 오름차순
+     */
+    public function dueRetryIds(): array
+    {
+        return array_values(Subscription::query()
+            ->where('status', 'PAST_DUE')
+            ->whereNotNull('next_retry_at')
+            ->where('next_retry_at', '<=', now())
+            ->orderBy('id')
+            ->pluck('id')
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->all());
+    }
+
+    /**
      * ENDED·EXPIRED가 아닌 구독 기록의 키를 모든 Billable 모델에서 고른다(RD-50). portone:sync-subscriptions 전용이다.
      *
      * @return list<int> 키 오름차순

@@ -1,0 +1,71 @@
+{
+	"recordedAt": "2026-12-14T11:28:02+00:00",
+	"client": "cable8mm/portone-php through cable8mm/laravel-portone",
+	"webhooks": [
+		{
+			"type": "BillingKey.Issued",
+			"status": 200
+		},
+		{
+			"type": "Customer.Created",
+			"status": 200
+		},
+		{
+			"type": "Customer.PaymentMethodRegistered",
+			"status": 200
+		},
+		{
+			"type": "Subscription.Created",
+			"status": 200
+		},
+		{
+			"type": "Subscription.Activated",
+			"status": 200
+		},
+		{
+			"type": "Invoice.PaymentFailed",
+			"status": 200
+		},
+		{
+			"type": "Invoice.Paid",
+			"status": 200
+		}
+	],
+	"subscriptionEvents": [
+		{
+			"event": "SubscriptionStarted",
+			"recordStatus": "ACTIVE",
+			"failedAttempts": 0,
+			"attempt": null,
+			"fromWebhook": false
+		},
+		{
+			"event": "SubscriptionRenewalFailed",
+			"recordStatus": "PAST_DUE",
+			"failedAttempts": 1,
+			"attempt": 1,
+			"fromWebhook": true
+		},
+		{
+			"event": "SubscriptionRenewed",
+			"recordStatus": "ACTIVE",
+			"failedAttempts": 0,
+			"attempt": null,
+			"fromWebhook": true
+		}
+	],
+	"retriedInvoice": {
+		"status": "PAID",
+		"sequence": 2,
+		"attemptCount": 2
+	},
+	"paymentRecord": {
+		"status": "PAID",
+		"amount": 1000,
+		"forSubscription": true
+	},
+	"finalRecord": {
+		"status": "ACTIVE",
+		"failedAttempts": 0
+	}
+}

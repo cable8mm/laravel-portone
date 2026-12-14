@@ -309,6 +309,32 @@ class PortOneGateway implements BillingKeyGateway, PaymentGateway, SubscriptionG
     }
 
     /**
+     * PortOne 구독을 바로 끝낸다.
+     *
+     * @param  string  $subscriptionId  PortOne 구독 ID
+     *
+     * @throws ConfigurationException API Secret이 설정되지 않았을 때
+     * @throws PortOneException PortOne API 호출이 실패했을 때 (원문 그대로 전달)
+     */
+    public function cancelSubscription(string $subscriptionId): void
+    {
+        $this->client()->subscription->cancelSubscription($subscriptionId);
+    }
+
+    /**
+     * FAILED 청구서의 결제를 다시 요청한다.
+     *
+     * @param  string  $invoiceId  PortOne 청구서 ID
+     *
+     * @throws ConfigurationException API Secret이 설정되지 않았을 때
+     * @throws PortOneException PortOne API 호출이 실패했을 때 (원문 그대로 전달)
+     */
+    public function retrySubscriptionInvoice(string $invoiceId): void
+    {
+        $this->client()->subscription->invoice->retrySubscriptionInvoice($invoiceId);
+    }
+
+    /**
      * 설정된 API Secret과 기본 주소로 PortOne 클라이언트를 만든다.
      *
      * @throws ConfigurationException API Secret이 설정되지 않았을 때

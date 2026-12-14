@@ -6,10 +6,14 @@ namespace Cable8mm\LaravelPortone;
 
 use Cable8mm\LaravelPortone\Events\PaymentEventSource;
 use Cable8mm\LaravelPortone\Events\SubscriptionEvent;
+use Cable8mm\LaravelPortone\Events\SubscriptionExpired;
+use Cable8mm\LaravelPortone\Events\SubscriptionRenewalFailed;
+use Cable8mm\LaravelPortone\Events\SubscriptionRenewed;
 use Cable8mm\LaravelPortone\Exceptions\AmountMismatchException;
 use Cable8mm\LaravelPortone\Exceptions\ConfigurationException;
 use Cable8mm\LaravelPortone\Exceptions\InvalidBillingKeyException;
 use Cable8mm\LaravelPortone\Exceptions\InvalidCouponException;
+use Cable8mm\LaravelPortone\Exceptions\PaymentNotFoundException;
 use Cable8mm\LaravelPortone\Exceptions\PaymentNotPaidException;
 use Cable8mm\LaravelPortone\Models\BillingKey;
 use Cable8mm\LaravelPortone\Models\Subscription;
@@ -22,7 +26,8 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * 구독 흐름을 조율하는 서비스(CMP-25). 구독 시작(SF-19)과 구독 동기화(SF-17)를 맡는다.
+ * 구독 흐름을 조율하는 서비스(CMP-25). 구독 시작(SF-19), 구독 동기화(SF-17), 구독·청구서·고객 웹훅(SF-18),
+ * 실패한 청구서의 재시도(SF-21)를 맡는다.
  *
  * PortOne 요청은 SubscriptionGateway로, 결제 레코드는 PaymentOperations로, 판단은 SubscriptionLifecycle로, 저장은
  * SubscriptionLedger로, 이벤트는 EventDispatcher로 넘긴다. 구독 기록의 배타 접근은 애플리케이션 캐시의 원자적 잠금이며
@@ -126,6 +131,115 @@ class SubscriptionOperations
     }
 
     /**
+     * 재시도할 때가 된 PAST_DUE 구독 기록의 키(FR-179).
+     *
+     * @return list<int>
+     */
+    public function dueRetryIds(): array
+    {
+        return $this->subscriptions->dueRetryIds();
+    }
+
+    /**
+     * Subscription 웹훅: 그 PortOne 구독의 구독 기록을 동기화한다(FR-175). 기록이 없으면 아무것도 하지 않는다.
+     *
+     * @param  string  $portoneSubscriptionId  웹훅 data의 subscriptionId
+     *
+     * @throws ConfigurationException API Secret이 설정되지 않았을 때
+     * @throws PortOneException PortOne이 조회를 거절했을 때(원문 그대로)
+     */
+    public function applySubscriptionWebhook(string $portoneSubscriptionId): void
+    {
+        $record = $this->subscriptions->findByPortOneId($portoneSubscriptionId);
+
+        if ($record !== null) {
+            $this->sync($record->id, PaymentEventSource::Webhook);
+        }
+    }
+
+    /**
+     * Customer.PaymentMethodRevoked 웹훅: 그 고객 ID의 고객 기록에서 subscription_billing_key를 비운다(FR-175).
+     *
+     * @param  string  $customerId  웹훅 data의 customerId
+     */
+    public function applyPaymentMethodRevoked(string $customerId): void
+    {
+        $this->customers->clearSubscriptionBillingKey($customerId);
+    }
+
+    /**
+     * Invoice 웹훅을 그 구독 기록에 적용한다(FR-176 to FR-178, SF-18). 기록이 없거나 알 수 없는 종류면 아무것도 하지
+     * 않는다. 결제 이벤트의 source는 webhook이다.
+     *
+     * @param  string  $type  웹훅 종류(Invoice.Paid, Invoice.PaymentFailed, Invoice.Canceled, Invoice.Regenerated,
+     *                        Invoice.PaymentRefunded)
+     * @param  string  $invoiceId  웹훅 data의 invoiceId
+     * @param  string  $portoneSubscriptionId  웹훅 data의 subscriptionId
+     *
+     * @throws ConfigurationException API Secret이 설정되지 않았을 때
+     * @throws PortOneException PortOne이 요청을 거절했을 때(원문 그대로)
+     */
+    public function applyInvoiceWebhook(string $type, string $invoiceId, string $portoneSubscriptionId): void
+    {
+        $record = $this->subscriptions->findByPortOneId($portoneSubscriptionId);
+
+        if ($record === null) {
+            return;
+        }
+
+        $this->withExclusiveAccess($record->id, function () use ($type, $invoiceId, $record): void {
+            match ($type) {
+                'Invoice.Paid' => $this->invoicePaid($record->id, $invoiceId),
+                'Invoice.PaymentFailed' => $this->invoiceFailed($record->id, $invoiceId),
+                'Invoice.Canceled' => $this->invoiceCanceled($record->id, $invoiceId),
+                'Invoice.Regenerated' => $this->syncLocked($record->id, PaymentEventSource::Webhook),
+                'Invoice.PaymentRefunded' => $this->invoiceRefunded($invoiceId),
+                default => null,
+            };
+        });
+    }
+
+    /**
+     * 재시도할 때가 된 PAST_DUE 구독의 FAILED 청구서 결제를 PortOne에 다시 요청한다(FR-180, SF-21).
+     *
+     * 실행 시점에 PAST_DUE가 아니거나 next_retry_at이 없거나 아직이면 아무것도 하지 않는다. 요청이 받아들여지면
+     * next_retry_at을 비우고, 결과는 Invoice 웹훅으로 온다. PortOne이 오류 응답으로 거절하면 Invoice.PaymentFailed처럼
+     * 실패 한 번으로 센다(FR-177).
+     *
+     * @param  int  $subscriptionId  구독 기록의 키
+     *
+     * @throws ConfigurationException API Secret이 설정되지 않았을 때(아무것도 바꾸지 않는다)
+     * @throws PortOneException 오류 응답이 아닌 실패(네트워크 등)일 때(아무것도 바꾸지 않는다)
+     */
+    public function retry(int $subscriptionId): void
+    {
+        $this->withExclusiveAccess($subscriptionId, function () use ($subscriptionId): void {
+            $record = $this->subscriptions->find($subscriptionId);
+            $invoiceId = $record?->failed_invoice_id;
+
+            if ($record === null || $record->status !== 'PAST_DUE' || $invoiceId === null || $record->next_retry_at === null || $record->next_retry_at->isAfter(now())) {
+                return;
+            }
+
+            try {
+                $this->gateway->retrySubscriptionInvoice($invoiceId);
+            } catch (PortOneException $exception) {
+                if ($exception->status === null) {
+                    throw $exception;
+                }
+
+                $this->invoiceFailed($subscriptionId, $invoiceId);
+
+                return;
+            }
+
+            $this->subscriptions->write($subscriptionId, function (Subscription $locked): void {
+                $locked->forceFill(['next_retry_at' => null])->save();
+            });
+        });
+    }
+
+    /**
      * 동기화할(ENDED·EXPIRED가 아닌) 구독 기록의 키(FR-192).
      *
      * @return list<int>
@@ -153,59 +267,68 @@ class SubscriptionOperations
      */
     public function sync(int $subscriptionId, PaymentEventSource $source): Subscription
     {
-        return $this->withExclusiveAccess($subscriptionId, function () use ($subscriptionId, $source): Subscription {
-            $record = $this->subscriptions->find($subscriptionId) ?? throw (new ModelNotFoundException)->setModel(Subscription::class, [$subscriptionId]);
-            $billable = $record->billable()->first() ?? throw (new ModelNotFoundException)->setModel($record->billable_type, [$record->billable_id]);
+        return $this->withExclusiveAccess($subscriptionId, fn (): Subscription => $this->syncLocked($subscriptionId, $source));
+    }
 
-            $remote = $this->gateway->subscription($record->portone_subscription_id);
-            $failedInvoicePaid = false;
+    /**
+     * sync()의 본문. 호출자가 구독 기록의 배타 접근을 잡고 있어야 한다.
+     *
+     * @param  int  $subscriptionId  구독 기록의 키
+     * @param  PaymentEventSource  $source  결제 이벤트의 source
+     */
+    private function syncLocked(int $subscriptionId, PaymentEventSource $source): Subscription
+    {
+        $record = $this->subscriptions->find($subscriptionId) ?? throw (new ModelNotFoundException)->setModel(Subscription::class, [$subscriptionId]);
+        $billable = $record->billable()->first() ?? throw (new ModelNotFoundException)->setModel($record->billable_type, [$record->billable_id]);
 
-            if ($record->failed_invoice_id !== null) {
-                $invoice = $this->gateway->subscriptionInvoice($record->failed_invoice_id);
+        $remote = $this->gateway->subscription($record->portone_subscription_id);
+        $failedInvoicePaid = false;
 
-                if (($invoice['status'] ?? null) === 'PAID') {
-                    $this->completeInvoicePayment($billable, $record, $invoice, $source);
-                    $failedInvoicePaid = true;
-                }
+        if ($record->failed_invoice_id !== null) {
+            $invoice = $this->gateway->subscriptionInvoice($record->failed_invoice_id);
+
+            if (($invoice['status'] ?? null) === 'PAID') {
+                $this->completeInvoicePayment($billable, $record, $invoice, $source);
+                $failedInvoicePaid = true;
+            }
+        }
+
+        $invoices = $this->gateway->subscriptionInvoices($record->portone_subscription_id);
+        $mirror = $this->lifecycle->mirror($remote);
+        $status = is_string($remote['status'] ?? null) ? $remote['status'] : '';
+
+        $saved = $this->subscriptions->write($subscriptionId, function (Subscription $locked) use ($mirror, $status, $failedInvoicePaid): Subscription {
+            $before = $this->subscriptions->snapshot($locked);
+            $values = $mirror['values'];
+
+            if ($failedInvoicePaid) {
+                $values += ['failed_invoice_id' => null, 'failed_attempts' => 0, 'next_retry_at' => null];
             }
 
-            $invoices = $this->gateway->subscriptionInvoices($record->portone_subscription_id);
-            $mirror = $this->lifecycle->mirror($remote);
-            $status = is_string($remote['status'] ?? null) ? $remote['status'] : '';
+            $values['status'] = $this->lifecycle->status($status, $locked->status, $failedInvoicePaid ? false : $locked->failed_invoice_id !== null);
 
-            $saved = $this->subscriptions->write($subscriptionId, function (Subscription $locked) use ($mirror, $status, $failedInvoicePaid): Subscription {
-                $before = $this->subscriptions->snapshot($locked);
-                $values = $mirror['values'];
-
-                if ($failedInvoicePaid) {
-                    $values += ['failed_invoice_id' => null, 'failed_attempts' => 0, 'next_retry_at' => null];
-                }
-
-                $values['status'] = $this->lifecycle->status($status, $locked->status, $failedInvoicePaid ? false : $locked->failed_invoice_id !== null);
-
-                if ($values['status'] !== 'INCOMPLETE') {
-                    $values['registration_secret'] = null;
-                }
-
-                $this->subscriptions->save($locked, $values, $mirror['items']);
-
-                foreach ($this->lifecycle->events($before, $this->subscriptions->snapshot($locked)) as $event) {
-                    $this->events->dispatchAfterCommit($this->event($locked, $event));
-                }
-
-                return $locked;
-            });
-
-            foreach ($invoices as $invoice) {
-                $paymentId = $invoice['payment']['paymentId'] ?? null;
-
-                if (($invoice['status'] ?? null) === 'PAID' && is_string($paymentId) && ! $this->payments->hasPaidRecord($paymentId)) {
-                    $this->completeInvoicePayment($billable, $saved, $invoice, $source);
-                }
+            if ($values['status'] !== 'INCOMPLETE') {
+                $values['registration_secret'] = null;
             }
 
-            return $saved;
+            $this->subscriptions->save($locked, $values, $mirror['items']);
+
+            foreach ($this->lifecycle->events($before, $this->subscriptions->snapshot($locked)) as $event) {
+                $this->events->dispatchAfterCommit($this->event($locked, $event));
+            }
+
+            return $locked;
         });
+
+        foreach ($invoices as $invoice) {
+            $paymentId = $invoice['payment']['paymentId'] ?? null;
+
+            if (($invoice['status'] ?? null) === 'PAID' && is_string($paymentId) && ! $this->payments->hasPaidRecord($paymentId)) {
+                $this->completeInvoicePayment($billable, $saved, $invoice, $source);
+            }
+        }
+
+        return $saved;
     }
 
     /**
@@ -366,5 +489,96 @@ class SubscriptionOperations
         $email = method_exists($billable, 'portoneCustomerEmail') ? $billable->portoneCustomerEmail() : $billable->getAttribute('email');
 
         return is_string($email) && $email !== '' ? $email : null;
+    }
+
+    /**
+     * Invoice.Paid(FR-176): 청구서 결제의 결제 레코드를 만들고 확정한 뒤 재시도 필드를 비우고 동기화한다. 첫 회차가
+     * 아니면 SubscriptionRenewed를 보낸다. 호출자가 배타 접근을 잡고 있어야 한다.
+     */
+    private function invoicePaid(int $subscriptionId, string $invoiceId): void
+    {
+        $record = $this->subscriptions->find($subscriptionId) ?? throw (new ModelNotFoundException)->setModel(Subscription::class, [$subscriptionId]);
+        $billable = $record->billable()->first() ?? throw (new ModelNotFoundException)->setModel($record->billable_type, [$record->billable_id]);
+        $invoice = $this->gateway->subscriptionInvoice($invoiceId);
+
+        $this->completeInvoicePayment($billable, $record, $invoice, PaymentEventSource::Webhook);
+        $this->clearRetry($subscriptionId);
+        $saved = $this->syncLocked($subscriptionId, PaymentEventSource::Webhook);
+
+        if (($invoice['sequence'] ?? null) !== 1) {
+            $this->events->dispatchAfterCommit(new SubscriptionRenewed($saved));
+        }
+    }
+
+    /**
+     * Invoice.PaymentFailed(FR-177): 실패 횟수를 늘리고, EL-058의 다음 대기 뒤로 재시도를 잡는다. 대기 목록을 다 쓰면
+     * PortOne 구독을 먼저 끝내고 기록을 EXPIRED로 만든다. 호출자가 배타 접근을 잡고 있어야 한다.
+     */
+    private function invoiceFailed(int $subscriptionId, string $invoiceId): void
+    {
+        $record = $this->subscriptions->find($subscriptionId) ?? throw (new ModelNotFoundException)->setModel(Subscription::class, [$subscriptionId]);
+        $attempt = $record->failed_attempts + 1;
+        $nextRetryAt = $this->lifecycle->nextRetryAt($attempt, now());
+
+        if ($nextRetryAt === null) {
+            $this->gateway->cancelSubscription($record->portone_subscription_id);
+        }
+
+        $this->subscriptions->write($subscriptionId, function (Subscription $locked) use ($invoiceId, $attempt, $nextRetryAt): void {
+            $values = ['failed_invoice_id' => $invoiceId, 'failed_attempts' => $attempt];
+
+            if ($nextRetryAt !== null) {
+                $locked->forceFill([...$values, 'status' => 'PAST_DUE', 'next_retry_at' => $nextRetryAt])->save();
+                $this->events->dispatchAfterCommit(new SubscriptionRenewalFailed($locked, $attempt, $nextRetryAt));
+
+                return;
+            }
+
+            $locked->forceFill([...$values, 'status' => 'EXPIRED', 'next_retry_at' => null, 'ended_at' => now()])->save();
+            $this->events->dispatchAfterCommit(new SubscriptionExpired($locked));
+        });
+    }
+
+    /**
+     * Invoice.Canceled(FR-178): 실패한 청구서가 취소되었으면 재시도 필드를 비우고 동기화한다. 다른 청구서면 아무것도
+     * 하지 않는다. 호출자가 배타 접근을 잡고 있어야 한다.
+     */
+    private function invoiceCanceled(int $subscriptionId, string $invoiceId): void
+    {
+        if ($this->subscriptions->find($subscriptionId)?->failed_invoice_id !== $invoiceId) {
+            return;
+        }
+
+        $this->clearRetry($subscriptionId);
+        $this->syncLocked($subscriptionId, PaymentEventSource::Webhook);
+    }
+
+    /**
+     * Invoice.PaymentRefunded(FR-178): 청구서 결제의 결제 레코드에 환불 동기화(FR-083)를 적용한다. 이 패키지가 모르는
+     * 결제면 아무것도 하지 않는다.
+     */
+    private function invoiceRefunded(string $invoiceId): void
+    {
+        $paymentId = $this->gateway->subscriptionInvoice($invoiceId)['payment']['paymentId'] ?? null;
+
+        if (! is_string($paymentId)) {
+            return;
+        }
+
+        try {
+            $this->payments->syncByPaymentId($paymentId, PaymentEventSource::Webhook);
+        } catch (PaymentNotFoundException) {
+            // A payment the Package did not record.
+        }
+    }
+
+    /**
+     * failed_invoice_id, failed_attempts, next_retry_at을 비운다.
+     */
+    private function clearRetry(int $subscriptionId): void
+    {
+        $this->subscriptions->write($subscriptionId, function (Subscription $locked): void {
+            $locked->forceFill(['failed_invoice_id' => null, 'failed_attempts' => 0, 'next_retry_at' => null])->save();
+        });
     }
 }

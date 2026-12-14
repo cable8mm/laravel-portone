@@ -714,7 +714,7 @@
     - A live EL-079 with two products starts a subscription whose first invoice is paid; the Subscription record, the Subscription item records, and the Payment record match PortOne.
     - Unit tests and static checks pass.
 
-- [ ] T-062 Subscription webhooks and retry
+- [x] T-062 Subscription webhooks and retry
   - Satisfies: PRODUCT_SPEC.md SCR-003 (subscription webhooks), SCR-011 (subscription source), EL-058, EL-084, EL-085, FR-039, FR-098, FR-099, FR-123, FR-164, FR-175 to FR-180, ERR-024, ERR-028, FLOW-007 steps 4 and 5, AC-034, AC-102, AC-119 to AC-123, AC-125, AC-136, AC-138; ARCHITECTURE.md SF-4, SF-18, SF-21, CMP-07, CMP-10, CMP-26, CMP-27, INV-14, RD-52, RD-55
   - Depends on: T-061
   - External boundary: yes
