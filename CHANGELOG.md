@@ -1,5 +1,15 @@
 # Release Notes
 
+## v0.10.0 - 2026-12-14
+
+The published checkout and billing-key pages (Blade and Inertia React) offer the payment methods you configure: one button per `portone.pay_methods` entry (`CARD`, `EASY_PAY`, `EASY_PAY:<provider>`). The default is `['CARD']`. `easy_pay_available_pay_methods` is passed to the browser SDK when it is not empty.
+
+No breaking change, new dependency, or migration. Files you already published keep working as card-only. To use the setting, publish them again (`--force` overwrites your edits) and replace the controller and the page together.
+
+Whether an easy payment works depends on the PG channel: the NHN KCP test channel refuses it (`DR02`), and a KakaoPay test channel accepts it. The stubs use one channel key, so a method that needs its own channel cannot share a page with the others. Easy-payment billing-key issuance was not verified live.
+
+See the README "업그레이드" section.
+
 ## v0.9.0 - 2026-12-14
 
 Subscriptions are now PortOne V2 subscriptions: PortOne schedules and charges, and the Package records the result from webhooks and lookups. `Billable::subscribe()` and `preRegister()` start them; items, coupons, pause, cancel, resume and the billing key can be changed, and `SubscriptionCatalog` manages products, discounts and invoice email templates.
