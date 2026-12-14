@@ -236,6 +236,19 @@ class Subscription extends Model
         return $this->refreshFrom(app(SubscriptionOperations::class)->sendInvoiceEmails($this, $send));
     }
 
+    /**
+     * EL-104: 브라우저 구독 등록 SDK(requestSubscriptionRegistration)에 넘길 storeId, channelKey, subscriptionId,
+     * registrationSecret을 요청 없이 돌려준다. registrationSecret은 URL이 아닌 응답 본문으로 브라우저에 전달한다.
+     *
+     * @return array{storeId: string, channelKey: string, subscriptionId: string, registrationSecret: string}
+     *
+     * @throws InvalidSubscriptionStatusException EL-103으로 만든 INCOMPLETE 기록이 아닐 때
+     */
+    public function registrationParameters(): array
+    {
+        return app(SubscriptionOperations::class)->registrationParameters($this);
+    }
+
     private function refreshFrom(self $synced): self
     {
         $this->setRawAttributes($synced->getAttributes(), true);

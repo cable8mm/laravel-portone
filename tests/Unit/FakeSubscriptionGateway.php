@@ -68,6 +68,12 @@ class FakeSubscriptionGateway implements SubscriptionGateway
     /** @var array<string, mixed> the subscription createSubscription returns */
     public array $createResponse = [];
 
+    /** @var list<array{customer: array<string, string>, items: list<array{productId: string, quantity: int}>, discounts: list<array<string, mixed>>, sendInvoiceEmail: bool|null}> */
+    public array $preRegistered = [];
+
+    /** @var array{subscription: array<string, mixed>, registrationSecret: string}|null what preRegisterSubscription returns */
+    public ?array $preRegisterResponse = null;
+
     public function assertConfigured(): void {}
 
     public function discount(string $discountId): array
@@ -221,5 +227,25 @@ class FakeSubscriptionGateway implements SubscriptionGateway
         if (isset($this->failures[$operation])) {
             throw $this->failures[$operation];
         }
+    }
+
+    /**
+     * T-059: the response carries the INCOMPLETE subscription and a registrationSecret; getSubscription then returns the
+     * subscription without the secret.
+     *
+     * @param  array{id: string, name: string, email?: string}  $customer
+     * @param  list<array{productId: string, quantity: int}>  $items
+     * @param  list<array<string, mixed>>  $discounts
+     * @return array{subscription: array<string, mixed>, registrationSecret: string}
+     */
+    public function preRegisterSubscription(array $customer, array $items, array $discounts, ?bool $sendInvoiceEmail): array
+    {
+        $this->requests[] = 'preRegisterSubscription';
+        $this->fail('preRegisterSubscription');
+        $this->preRegistered[] = ['customer' => $customer, 'items' => $items, 'discounts' => $discounts, 'sendInvoiceEmail' => $sendInvoiceEmail];
+        $response = $this->preRegisterResponse ?? throw new \LogicException('Set preRegisterResponse first.');
+        $this->subscriptions[(string) $response['subscription']['id']] = $response['subscription'];
+
+        return $response;
     }
 }

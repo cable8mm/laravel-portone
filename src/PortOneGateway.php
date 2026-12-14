@@ -445,4 +445,28 @@ class PortOneGateway implements BillingKeyGateway, PaymentGateway, SubscriptionG
     {
         $this->client()->subscription->removeSubscriptionDiscount(subscriptionId: $subscriptionId, discountId: $discountId);
     }
+
+    /**
+     * 결제수단 등록 전의 PortOne 구독을 만든다.
+     *
+     * @param  array{id: string, name: string, email?: string}  $customer  구독 고객
+     * @param  list<array{productId: string, quantity: int}>  $items  구독 항목
+     * @param  list<array<string, mixed>>  $discounts  Coupon::toPortOne()의 값 목록
+     * @param  bool|null  $sendInvoiceEmail  청구서 이메일 발송 여부
+     * @return array{subscription: array<string, mixed>, registrationSecret: string}
+     *
+     * @throws ConfigurationException API Secret이 설정되지 않았을 때
+     * @throws PortOneException PortOne API 호출이 실패했을 때 (원문 그대로 전달)
+     */
+    public function preRegisterSubscription(array $customer, array $items, array $discounts, ?bool $sendInvoiceEmail): array
+    {
+        $response = $this->client()->subscription->preRegisterSubscription(
+            customer: $customer,
+            items: $items, // @phpstan-ignore argument.type (portone-php types this OpenAPI array as a map; T-059 sent a list)
+            discounts: $discounts === [] ? null : $discounts, // @phpstan-ignore argument.type (same as items)
+            sendInvoiceEmail: $sendInvoiceEmail,
+        );
+
+        return ['subscription' => $response->subscription, 'registrationSecret' => $response->registrationSecret];
+    }
 }

@@ -103,7 +103,7 @@ class PortOneSubscriptionWebhookTest extends TestCase
             // A failed renewal: only Invoice.PaymentFailed arrives (T-057 U2).
             $this->instruct('Waiting for Invoice.PaymentFailed to reach the Workbench app through the tunnel.');
             $subscriptions->chargeTestSubscription(subscriptionId: $portoneSubscriptionId, simulateFailure: true);
-            $failed = $this->waitForSubscriptionEvent(SubscriptionRenewalFailed::class, $portoneSubscriptionId);
+            $failed = $this->waitForSubscriptionEvent(self::$observationDirectory, SubscriptionRenewalFailed::class, $portoneSubscriptionId, self::WEBHOOK_TIMEOUT);
             self::assertSame(['PAST_DUE', 1, 1], [$failed['event']['recordStatus'], $failed['event']['failedAttempts'], $failed['event']['attempt']]);
 
             $pastDue = $subscription->fresh();
@@ -116,7 +116,7 @@ class PortOneSubscriptionWebhookTest extends TestCase
             Subscription::query()->whereKey($pastDue->id)->update(['next_retry_at' => now()->subMinute()]);
             $this->instruct('Waiting for Invoice.Paid of the retried invoice.');
             $this->artisan('portone:retry-subscriptions')->assertExitCode(0);
-            $renewed = $this->waitForSubscriptionEvent(SubscriptionRenewed::class, $portoneSubscriptionId);
+            $renewed = $this->waitForSubscriptionEvent(self::$observationDirectory, SubscriptionRenewed::class, $portoneSubscriptionId, self::WEBHOOK_TIMEOUT);
             self::assertSame('ACTIVE', $renewed['event']['recordStatus']);
 
             $final = $subscription->fresh();
@@ -153,28 +153,6 @@ class PortOneSubscriptionWebhookTest extends TestCase
         } finally {
             $this->cleanUp($subscriptions, $products, $billingKeys, $portoneSubscriptionId, $productId, $plainKey);
         }
-    }
-
-    /**
-     * Wait until the Workbench app records the subscription event for the PortOne subscription from a webhook.
-     *
-     * @return array{event: array<string, mixed>}
-     */
-    private function waitForSubscriptionEvent(string $eventClass, string $portoneSubscriptionId): array
-    {
-        $deadline = time() + self::WEBHOOK_TIMEOUT;
-
-        while (time() < $deadline) {
-            foreach ($this->readJsonLines(self::$observationDirectory.'/subscription-events.jsonl') as $event) {
-                if (($event['event'] ?? null) === $eventClass && ($event['portoneSubscriptionId'] ?? null) === $portoneSubscriptionId && ($event['webhookId'] ?? null) !== null) {
-                    return ['event' => $event];
-                }
-            }
-
-            usleep(250_000);
-        }
-
-        throw new \RuntimeException("Timed out waiting for {$eventClass} of {$portoneSubscriptionId}.");
     }
 
     private function cleanUp(SubscriptionClient $subscriptions, SubscriptionProductClient $products, BillingKeyClient $billingKeys, ?string $subscriptionId, string $productId, ?string $plainKey): void

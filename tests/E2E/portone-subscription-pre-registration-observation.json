@@ -1,0 +1,60 @@
+{
+	"recordedAt": "2026-12-14T11:59:30+00:00",
+	"client": "cable8mm/portone-php through cable8mm/laravel-portone",
+	"webhooks": [
+		{
+			"type": "Subscription.Updated",
+			"status": 200
+		},
+		{
+			"type": "BillingKey.Deleted",
+			"status": 200
+		},
+		{
+			"type": "Subscription.Resumed",
+			"status": 200
+		},
+		{
+			"type": "Customer.PaymentMethodRegistered",
+			"status": 200
+		},
+		{
+			"type": "Customer.Created",
+			"status": 200
+		},
+		{
+			"type": "Subscription.Created",
+			"status": 200
+		},
+		{
+			"type": "Customer.PaymentMethodRegistered",
+			"status": 200
+		},
+		{
+			"type": "Subscription.Activated",
+			"status": 200
+		}
+	],
+	"subscriptionEvents": [
+		{
+			"event": "SubscriptionStarted",
+			"recordStatus": "ACTIVE",
+			"fromWebhook": true
+		}
+	],
+	"firstInvoice": {
+		"status": "PAID",
+		"sequence": 1,
+		"totalAmount": 1000
+	},
+	"paymentRecord": {
+		"status": "PAID",
+		"amount": 1000,
+		"forSubscription": true,
+		"completedBy": "webhook"
+	},
+	"finalRecord": {
+		"status": "ACTIVE",
+		"registrationSecretCleared": true
+	}
+}

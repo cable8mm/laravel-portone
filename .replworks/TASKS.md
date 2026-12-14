@@ -736,7 +736,7 @@
     - Live: quantity change, product swap, a PERCENT coupon, pause and unpause, cancel at period end and resume, billing date change, and cancelNow each match PortOne after the call.
     - Unit tests and static checks pass.
 
-- [ ] T-064 Subscription pre-registration
+- [x] T-064 Subscription pre-registration
   - Satisfies: PRODUCT_SPEC.md SCR-013 (EL-103, EL-104), FR-190, FR-191, FLOW-009, AC-132; ARCHITECTURE.md SF-19
   - Depends on: T-059, T-061
   - External boundary: yes (browser)
