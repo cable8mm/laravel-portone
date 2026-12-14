@@ -29,7 +29,7 @@ Laravel Cashier 스타일의 인터페이스로 어떤 Eloquent 모델에도 결
 - 테스트용 가짜 게이트웨이(`FakePaymentGateway`)와 서명된 웹훅 도우미, 로컬 웹훅 재전송 명령(`portone:webhook-replay`)
 - 수정 가능한 체크아웃·빌링키 등록 출발 파일(뷰·스크립트·컨트롤러·라우트) 발행 (빌링키 등록 화면은 v0.8.0)
 - Laravel React 스타터 킷용 Inertia React 체크아웃·빌링키 등록 출발 파일(TSX 페이지·컨트롤러·라우트) 발행 (`portone-stubs-react`, v0.7.2, 빌링키 등록 페이지는 v0.8.0)
-- 출발 파일은 v0.10.0 전까지 카드(`CARD`) 결제·카드 등록만 제공합니다. 간편결제(`EASY_PAY`)는 v0.10.0에서 추가될 예정입니다
+- 출발 파일의 결제·카드 등록 화면에서 카드와 간편결제(`EASY_PAY`)를 설정으로 고르기 ([결제 수단](#3-결제-수단), v0.10.0)
 
 ## 요구 사항
 
@@ -105,7 +105,42 @@ php artisan migrate
 
 이미 설치한 앱을 새 버전으로 올릴 때는 [업그레이드](#업그레이드)를 보세요.
 
+### 3. 결제 수단
+
+출발 파일의 체크아웃 화면과 빌링키 등록 화면은 `config/portone.php`의 `pay_methods` 항목마다 버튼을 하나씩 보여 줍니다(v0.10.0).
+환경 변수는 없으므로 설정 파일에서 바꿉니다.
+
+```php
+// config/portone.php
+'pay_methods' => ['CARD', 'EASY_PAY:KAKAOPAY'],
+'easy_pay_available_pay_methods' => [],
+```
+
+| 설정 키                          | 값                                                                                                                                 | 기본값     |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| `pay_methods`                    | `CARD`, `EASY_PAY`, `EASY_PAY:<provider>`. `<provider>`는 브라우저 SDK의 `EasyPayProvider` 값(`KAKAOPAY`·`NAVERPAY`·`PAYCO` 등)    | `['CARD']` |
+| `easy_pay_available_pay_methods` | 비어 있지 않으면 간편결제 항목에 `easyPay.availablePayMethods`로 그대로 전달 (예: `['CARD']`). 적용 여부는 PG 채널에 달려 있습니다 | `[]`       |
+
+- `prepare` 액션은 요청의 `payMethod`가 `pay_methods`에 있는 항목일 때만 받고, 그 밖의 값은 `422`(`error`)로 거절하며 기록을 만들지 않습니다.
+- 항목이 둘 이상이면 버튼에 항목 이름이 붙습니다(`Start payment (EASY_PAY:KAKAOPAY)`). 문구는 발행된 뷰·페이지에서 바꾸세요.
+- 패키지는 값을 브라우저 SDK에 넘기기만 합니다. **간편결제를 쓸 수 있는지, 어느 provider가 열리는지는 PG 채널의 계약·설정에 달려 있습니다.**
+  예를 들어 NHN KCP 테스트 채널은 간편결제를 `DR02`로 거절하고, 카카오페이 테스트 채널(CID `TC0ONETIME`)에서는 결제가 됩니다.
+- 화면은 결제에 `channel_key` 하나, 카드 등록에 `billing_channel_key` 하나만 씁니다. 카카오페이 직접 연동처럼 **별도 채널인 수단은
+  다른 채널의 수단과 한 화면에 함께 둘 수 없습니다.**
+- 빌링키 등록 화면도 같은 `pay_methods`를 씁니다. 간편결제 빌링키 발급은 지원하는 채널에서만 됩니다(NHN KCP 빌링키는 카드만 됩니다).
+
 ## 업그레이드
+
+### v0.9.x에서 v0.10.0으로
+
+호환성이 깨지는 변경은 없고 의존성과 마이그레이션도 그대로입니다. 이미 발행한 출발 파일은 예전처럼 카드만 제공하며 그대로 동작합니다.
+
+[결제 수단](#3-결제-수단) 설정을 쓰려면 출발 파일을 다시 발행하거나 새 파일의 변경을 옮기세요. `--force`는 고친 파일을 덮어쓰므로 먼저
+커밋해 두세요. 새 컨트롤러는 `payMethod`가 없는 요청을 `422`로 거절하므로 **컨트롤러와 뷰·스크립트(또는 React 페이지)를 함께** 바꿔야 합니다.
+
+```bash
+php artisan vendor:publish --tag=portone-stubs --force        # 또는 portone-stubs-react
+```
 
 ### v0.8.x에서 v0.9.0으로
 
@@ -299,13 +334,15 @@ Laravel은 발행할 때 파일명 앞 날짜를 발행 시각으로 바꾸므�
 이미 발행한 `config/portone.php`에는 새 키가 없습니다. 기본값이 있어 그대로도 동작하지만, 값을 바꾸려면 아래 줄을
 `config/portone.php`에 추가하거나 환경 변수만 설정하세요.
 
-| 버전   | 설정 키                         | 환경 변수                               | 기본값                         |
-| ------ | ------------------------------- | --------------------------------------- | ------------------------------ |
-| v0.3.0 | `amount_mismatch_cancel_reason` | `PORTONE_AMOUNT_MISMATCH_CANCEL_REASON` | `결제 금액 불일치로 자동 취소` |
-| v0.7.0 | `webhook_retention_days`        | `PORTONE_WEBHOOK_RETENTION_DAYS`        | `90`                           |
-| v0.7.0 | `duplicate_cancel_reason`       | `PORTONE_DUPLICATE_CANCEL_REASON`       | `중복 결제로 자동 취소`        |
-| v0.8.0 | `billing_channel_key`           | `PORTONE_BILLING_CHANNEL_KEY`           | 없음                           |
-| v0.8.0 | `subscription_retry_after`      | `PORTONE_SUBSCRIPTION_RETRY_AFTER`      | `1,3,5`                        |
+| 버전    | 설정 키                          | 환경 변수                               | 기본값                         |
+| ------- | -------------------------------- | --------------------------------------- | ------------------------------ |
+| v0.3.0  | `amount_mismatch_cancel_reason`  | `PORTONE_AMOUNT_MISMATCH_CANCEL_REASON` | `결제 금액 불일치로 자동 취소` |
+| v0.7.0  | `webhook_retention_days`         | `PORTONE_WEBHOOK_RETENTION_DAYS`        | `90`                           |
+| v0.7.0  | `duplicate_cancel_reason`        | `PORTONE_DUPLICATE_CANCEL_REASON`       | `중복 결제로 자동 취소`        |
+| v0.8.0  | `billing_channel_key`            | `PORTONE_BILLING_CHANNEL_KEY`           | 없음                           |
+| v0.8.0  | `subscription_retry_after`       | `PORTONE_SUBSCRIPTION_RETRY_AFTER`      | `1,3,5`                        |
+| v0.10.0 | `pay_methods`                    | 없음                                    | `['CARD']`                     |
+| v0.10.0 | `easy_pay_available_pay_methods` | 없음                                    | `[]`                           |
 
 ```php
 // config/portone.php (v0.3.0에서 추가)
@@ -316,12 +353,19 @@ Laravel은 발행할 때 파일명 앞 날짜를 발행 시각으로 바꾸므�
 // config/portone.php (v0.8.0에서 추가)
 'billing_channel_key' => env('PORTONE_BILLING_CHANNEL_KEY'),
 'subscription_retry_after' => env('PORTONE_SUBSCRIPTION_RETRY_AFTER') ?: '1,3,5',
+// config/portone.php (v0.10.0에서 추가)
+'pay_methods' => ['CARD'],
+'easy_pay_available_pay_methods' => [],
 ```
 
 ### 버전별 동작 변경
 
 앱 코드에 영향이 있을 수 있는 변경입니다.
 
+- **v0.10.0**
+  - 새로 발행하는 출발 파일은 [결제 수단](#3-결제-수단) 설정의 항목마다 버튼을 보여 줍니다. `prepare` 응답에 `payMethod`·`currency`(간편결제면 `easyPay`)가
+    담기고 스크립트는 응답을 그대로 SDK에 넘깁니다. 컨트롤러 상수 `BILLING_KEY_METHOD`와 스크립트 상수 `PAYMENT_METHOD`·`CURRENCY`는 없어지고
+    컨트롤러 상수 `CURRENCY`가 생겼습니다.
 - **v0.9.0**
   - **구독이 PortOne 구독으로 바뀜(호환성 깨짐):** [v0.8.x에서 v0.9.0으로](#v08x에서-v090으로)를 보세요.
   - 의존성: `cable8mm/portone-php` `^0.12.0`.
@@ -337,7 +381,7 @@ Laravel은 발행할 때 파일명 앞 날짜를 발행 시각으로 바꾸므�
     PortOne 콘솔 등에서 지운 빌링키의 `BillingKey.Deleted` 웹훅은 그대로 기록을 `DELETED`로 바꿉니다.
   - **빌링키 등록 스텁:** `portone-stubs`가 `billing-key.blade.php`·`portone-billing-key.js`를, `portone-stubs-react`가 `billing-key.tsx`를 더 발행하고,
     두 스텁의 컨트롤러·라우트에 빌링키 등록 액션·라우트 3개가 생겼습니다. 새 설정 키 `billing_channel_key`([빌링키 등록 화면](#빌링키-등록-화면-스텁)).
-  - 출발 파일은 카드 결제·카드 등록만 제공합니다. 간편결제는 v0.10.0에서 추가될 예정입니다.
+  - 이 버전의 출발 파일은 카드 결제·카드 등록만 제공합니다. 간편결제 선택은 v0.10.0부터입니다.
 - **v0.7.4**
   - 체크아웃 스텁이 로그인 사용자의 `name`을 `customer.fullName`으로 보냅니다. 의존성: `cable8mm/portone-php` `^0.8.0`.
 - **v0.7.0**
@@ -481,7 +525,7 @@ php artisan vendor:publish --tag=portone-stubs-react
 - 주문서와 빌링키 등록 페이지는 `prepare` 라우트(JSON 응답)에 Inertia 방문이 아닌 `fetch`로 요청하고, 페이지 prop `csrfToken`을 `X-CSRF-TOKEN` 헤더로 보냅니다.
 - 빌링키 등록 페이지(`billing-key.tsx`)는 v0.8.0에서 추가되었습니다. Inertia 페이지는 자기 URL을 들고 다니므로, 복귀 액션은 쿼리의 빌링키로 발급을 확정한 뒤
   쿼리 없는 같은 주소로 리다이렉트하고 결과(`Issued`·`Failed`)를 세션 플래시로 넘깁니다. 빌링키 값은 페이지 prop과 주소에 남지 않습니다.
-- React 스텁은 v0.10.0 전까지 카드 결제(`checkout.tsx`)와 카드 등록(`billing-key.tsx`)만 제공합니다.
+- `checkout.tsx`와 `billing-key.tsx`도 블레이드 스텁처럼 [결제 수단](#3-결제-수단) 항목마다 버튼을 보여 줍니다 (v0.10.0).
 
 ### 3. 환경 변수 설정
 
@@ -499,8 +543,8 @@ PORTONE_CHANNEL_KEY=
 
 체크아웃 흐름 (단일 리다이렉트 방식: PC·모바일 동일):
 
-1. 구매자가 `Start payment` 클릭 → `POST portone.checkout.prepare`(상품 ID만 전송) → `PENDING` 레코드 생성
-2. `@portone/browser-sdk/v2`의 `requestPayment` 호출 (`prepare` 응답값 + `CARD`, `KRW`, `redirectUrl`, `forceRedirect: true`, 로그인 사용자 `name`을 담은 `customer.fullName`) → 브라우저가 포트원으로 이동했다가 `redirectUrl`(`GET portone.checkout.completed/{paymentId}?paymentId=...`)로 복귀
+1. 구매자가 [결제 수단](#3-결제-수단) 버튼 클릭(기본은 카드 `Start payment` 하나) → `POST portone.checkout.prepare`(상품 ID와 `payMethod` 전송) → `PENDING` 레코드 생성
+2. `prepare` 응답값(`payMethod`, 간편결제면 `easyPay`, `currency` `KRW`, `redirectUrl`, `forceRedirect: true`, 로그인 사용자 `name`을 담은 `customer.fullName`)을 그대로 `@portone/browser-sdk/v2`의 `requestPayment`에 전달 → 브라우저가 포트원으로 이동했다가 `redirectUrl`(`GET portone.checkout.completed/{paymentId}?paymentId=...`)로 복귀
 3. 복귀 시 `completed` 액션이 서버에서 결제를 확정(`completePayment`)하고 주문 완료 화면을 렌더. 실패 복귀(`?code=`)나 확정 실패면 실패 화면, 레코드는 `PENDING` 유지
 4. 준비 실패·SDK 호출 실패·결제창을 닫은 뒤 뒤로가기는 주문서의 `Error` 상태로 끝남
 5. 주문 완료 화면은 내 결제이면서 결제된 적 있는 건(`PAID`·`PARTIALLY_CANCELLED`·`CANCELLED`)만 보여 주고, 결제 전·알 수 없는 건은 `404`
@@ -525,7 +569,7 @@ private function product(Request $request): object
 ```
 
 상품 상세 화면에서 `route('portone.checkout', ['product' => $product->id])`로 링크하면 주문서가 그 상품을 보여 주고,
-`Start payment` 클릭 시 상품 ID만 `prepare`로 전송됩니다. 금액·주문명은 언제나 서버의 상품에서 정해집니다.
+버튼을 누르면 상품 ID와 결제 수단만 `prepare`로 전송됩니다. 금액·주문명은 언제나 서버의 상품에서 정해집니다.
 `composer serve`의 워크벤치 샘플 상점이 이 한 곳만 고친 예시입니다([docs/TESTING.md](docs/TESTING.md) §1.2).
 
 > `complete` 액션은 요청의 금액을 무시하고 서버 레코드 기준으로 검증하므로, 클라이언트 값을 조작해도 안전합니다.
@@ -901,15 +945,15 @@ try {
 | `portone.billing-key.prepare`   | `POST /portone/billing-key/prepare`            | `prepareBillingKey`   |
 | `portone.billing-key.completed` | `GET /portone/billing-key/completed/{issueId}` | `billingKeyCompleted` |
 
-1. 화면은 `Register card` 버튼과 상태(`Idle`)를 보여 줍니다. `PORTONE_STORE_ID`나 `PORTONE_BILLING_CHANNEL_KEY`가 비어 있으면 `Error` 상태이고 버튼이 비활성화됩니다.
-2. 버튼을 누르면 `Loading` 상태가 되고 `POST portone.billing-key.prepare`가 `prepareBillingKey()`로 `PENDING` 기록을 만들어 `BrowserBillingKeyRequest` 값
-   (`billingKeyMethod` `CARD`, `forceRedirect: true`, 이 Issue ID의 `portone.billing-key.completed` 주소를 담은 `redirectUrl`)을 JSON으로 응답합니다.
+1. 화면은 [결제 수단](#3-결제-수단) 항목마다 버튼(카드는 `Register card`)과 상태(`Idle`)를 보여 줍니다. `PORTONE_STORE_ID`나 `PORTONE_BILLING_CHANNEL_KEY`가 비어 있으면 `Error` 상태이고 버튼이 비활성화됩니다.
+2. 버튼을 누르면 `Loading` 상태가 되고 `POST portone.billing-key.prepare`(`payMethod` 전송)가 `prepareBillingKey()`로 `PENDING` 기록을 만들어 `BrowserBillingKeyRequest` 값
+   (고른 항목의 `billingKeyMethod`와 간편결제면 `easyPay`, `forceRedirect: true`, 이 Issue ID의 `portone.billing-key.completed` 주소를 담은 `redirectUrl`)을 JSON으로 응답합니다.
 3. 스크립트가 그 값을 그대로 `requestIssueBillingKey()`에 넘깁니다. 준비 요청이나 SDK 호출이 실패하거나 결제창을 닫고 돌아오면 `Error` 상태로 끝납니다.
 4. 복귀하면 `billingKeyCompleted`가 쿼리를 `BillingKeyRedirectResult`로 읽습니다. 실패 복귀면 아무 기록도 건드리지 않고 `Failed`, 아니면 `completeBillingKey()`를
    불러 `Issued`(확정이 예외면 `Failed`)를 보여 줍니다.
 5. 화면은 빌링키 값을 보여 주지 않습니다. 등록 이름은 컨트롤러 상수 `BILLING_KEY_ISSUE_NAME`(`Card registration`)이고, 바꿔서 쓰면 됩니다.
 
-등록 화면은 v0.10.0 전까지 카드(`BILLING_KEY_METHOD` = `CARD`)만 등록합니다. 등록한 빌링키로 결제하거나 구독을 시작하는 코드는 앱이 부릅니다(아래 4단계, [구독](#구독)).
+기본 설정에서는 카드만 등록합니다. 등록한 빌링키로 결제하거나 구독을 시작하는 코드는 앱이 부릅니다(아래 4단계, [구독](#구독)).
 
 ### 1. 발급 준비
 
@@ -1386,7 +1430,7 @@ php artisan portone:webhook-replay Transaction.PartialCancelled <paymentId> --da
 
 ### 검증된 범위
 
-포트원 **테스트 채널(NHN KCP)**, 결제 수단 **카드(`CARD`)**, 통화 **원화(`KRW`)**, `@portone/browser-sdk` `0.1.13`에서
+포트원 **테스트 채널(NHN KCP, 간편결제는 카카오페이)**, 결제 수단 **카드(`CARD`)와 카카오페이 간편결제**, 통화 **원화(`KRW`)**, `@portone/browser-sdk` `0.1.13`에서
 사람이 결제창을 직접 조작하는 live 테스트로 확인했습니다.
 
 - 체크아웃 스텁: 주문서 → 결제창 → 결제 완료 → 주문 완료 화면 / 결제창 닫기 → `Error`
@@ -1406,24 +1450,20 @@ php artisan portone:webhook-replay Transaction.PartialCancelled <paymentId> --da
   PG가 거절하는 빌링키 결제의 PortOne 응답
 - 빌링키 등록 스텁: 발행한 블레이드 화면으로 카드 등록 → `Issued`(기록 `ISSUED`) / 결제창 닫기 → `Failed`, 발행한 React 페이지로 카드 등록 → `Issued`
 - React 체크아웃 스텁으로 결제 완료
+- 블레이드 체크아웃 스텁의 간편결제(`EASY_PAY`): 카카오페이 테스트 채널에서 결제 완료. NHN KCP 테스트 채널은 `DR02`로 거절
 - PortOne 구독: 두 상품으로 시작(첫 청구서 `PAID`), 브라우저 사전 등록(PC) → 웹훅으로 `ACTIVE`, 동기화,
   청구서 결제·실패 웹훅과 재시도 1회, 수량 변경·상품 교체·할인·일시정지·해지 예약·재개·결제일 변경·즉시 해지,
   상품·할인·청구서 이메일 템플릿 생성
 
-**검증하지 않은 것**: 예정된 정기 결제(두 번째 이후)의 웹훅, 모바일의 구독 사전 등록, 청구서 이메일의 실제 수신, 운영(live) 채널, KCP 외 PG, 카드 외 결제 수단(가상계좌·간편결제 등)과 카드 외 빌링키 발급 수단, 원화 외 통화.
+**검증하지 않은 것**: 예정된 정기 결제(두 번째 이후)의 웹훅, 모바일의 구독 사전 등록, 청구서 이메일의 실제 수신, 운영(live) 채널, KCP·카카오페이 외 PG, 카카오페이 외 간편결제와 가상계좌 등 다른 결제 수단, `easy_pay_available_pay_methods`의 적용, 카드 외 빌링키 발급 수단, 원화 외 통화.
 
 ### 결제 수단·통화 바꾸기
 
-발행된 `resources/js/portone-checkout.js` 맨 위의 상수를 바꿉니다.
+카드와 간편결제는 [결제 수단](#3-결제-수단) 설정으로 고릅니다. 통화는 발행된 컨트롤러의 `CURRENCY`(`KRW`) 상수입니다.
 
-```js
-const PAYMENT_METHOD = "CARD";
-const CURRENCY = "KRW";
-```
-
-바꾸면 위의 검증 범위를 벗어납니다. 특히 가상계좌처럼 결제창을 닫은 뒤에 입금되는 수단은 스텁 흐름
-(리다이렉트 복귀 → `completed`에서 바로 확정)과 만료 규칙이 그 수단에 맞는지 확인되지 않았습니다. 테스트 채널에서
-그 수단으로 결제·취소·만료 흐름을 먼저 돌려 보세요.
+`pay_methods`는 `CARD`와 `EASY_PAY` 항목을 위한 설정입니다. 가상계좌처럼 결제창을 닫은 뒤에 입금되는 수단은 스텁 흐름
+(리다이렉트 복귀 → `completed`에서 바로 확정)과 만료 규칙이 그 수단에 맞는지 확인되지 않았습니다. 통화나 결제 수단을 바꾸면
+위의 검증 범위를 벗어나므로, 테스트 채널에서 결제·취소·만료 흐름을 먼저 돌려 보세요.
 
 ### 운영 전환 체크리스트
 
@@ -1439,7 +1479,7 @@ const CURRENCY = "KRW";
 
 ### 알려진 제약
 
-- **출발 파일은 카드만 제공합니다.** 체크아웃과 빌링키 등록 화면(블레이드·React)은 v0.10.0 전까지 카드(`CARD`) 결제·카드 등록만 있습니다.
+- **출발 파일의 화면은 채널 키를 하나씩만 씁니다.** 별도 채널이 필요한 결제 수단은 한 화면에 함께 둘 수 없습니다([결제 수단](#3-결제-수단)).
 - **구독은 PortOne의 규칙을 따릅니다.** 변경은 다음 결제부터 적용되고 일할 계산은 없으며, 해지해도 환불하지 않습니다. 환불은 `refund()`로 직접 하세요.
 - **구독 화면(스텁)은 없습니다.** 구독 시작·사전 등록·변경·해지 화면은 앱이 만듭니다([구독](#구독)).
 - **환불(취소) 화면은 없습니다.** 관리자 화면에서 `refund()`를 직접 호출하세요.
