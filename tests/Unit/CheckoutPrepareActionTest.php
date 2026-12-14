@@ -10,6 +10,7 @@ use Cable8mm\LaravelPortone\PortOneServiceProvider;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Facades\Route;
 use Orchestra\Testbench\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class CheckoutPrepareActionTest extends TestCase
 {
@@ -59,6 +60,7 @@ class CheckoutPrepareActionTest extends TestCase
 
         $response = $this->post(route('portone.checkout.prepare'), [
             'product' => 1,
+            'payMethod' => 'CARD',
             'amount' => 1,
             'orderName' => 'Untrusted request value',
         ]);
@@ -73,6 +75,8 @@ class CheckoutPrepareActionTest extends TestCase
             'totalAmount' => 10000,
             'redirectUrl' => route('portone.checkout.completed', ['paymentId' => $paymentId]),
             'customer' => ['customerId' => $billable->portOneId(), 'fullName' => '홍길동'],
+            'payMethod' => 'CARD',
+            'currency' => 'KRW',
             'forceRedirect' => true,
         ]);
         $this->assertSame(1, Payment::query()->count());
@@ -92,7 +96,7 @@ class CheckoutPrepareActionTest extends TestCase
         $billable->setRawAttributes(['id' => 101]);
         $this->actingAs($billable);
 
-        $response = $this->post(route('portone.checkout.prepare'), ['product' => 1]);
+        $response = $this->post(route('portone.checkout.prepare'), ['product' => 1, 'payMethod' => 'CARD']);
 
         $response->assertOk();
         $this->assertSame(['customerId' => $billable->portOneId()], $response->json('customer'));
@@ -114,9 +118,75 @@ class CheckoutPrepareActionTest extends TestCase
         $this->expectExceptionMessage('Simulated preparation failure.');
 
         $this->post(route('portone.checkout.prepare'), [
-            'amount' => 10000,
-            'orderName' => 'Order A',
+            'payMethod' => 'CARD',
         ]);
+    }
+
+    /**
+     * @param  list<string>  $availablePayMethods
+     * @param  array<string, mixed>|null  $easyPay
+     */
+    #[DataProvider('easyPayEntries')]
+    public function test_prepare_sends_the_easy_payment_values_of_the_entry(string $entry, array $availablePayMethods, ?array $easyPay): void
+    {
+        $this->migratePackageTables();
+        $this->publishAndIncludeRoutes();
+        config([
+            'portone.store_id' => 'store-123',
+            'portone.channel_key' => 'channel-456',
+            'portone.pay_methods' => ['CARD', $entry],
+            'portone.easy_pay_available_pay_methods' => $availablePayMethods,
+        ]);
+        $billable = new CheckoutBillableUser;
+        $billable->setRawAttributes(['id' => 101]);
+        $this->actingAs($billable);
+
+        $response = $this->post(route('portone.checkout.prepare'), ['product' => 1, 'payMethod' => $entry]);
+
+        $response->assertOk();
+        $this->assertSame('EASY_PAY', $response->json('payMethod'));
+        $this->assertSame($easyPay, $response->json('easyPay'));
+    }
+
+    /**
+     * @return array<string, array{string, list<string>, array<string, mixed>|null}>
+     */
+    public static function easyPayEntries(): array
+    {
+        return [
+            'no provider, no restriction' => ['EASY_PAY', [], null],
+            'provider, no restriction' => ['EASY_PAY:KAKAOPAY', [], ['easyPayProvider' => 'KAKAOPAY']],
+            'provider and restriction' => ['EASY_PAY:KAKAOPAY', ['CARD'], ['easyPayProvider' => 'KAKAOPAY', 'availablePayMethods' => ['CARD']]],
+            'restriction only' => ['EASY_PAY', ['CARD'], ['availablePayMethods' => ['CARD']]],
+        ];
+    }
+
+    #[DataProvider('unknownEntries')]
+    public function test_prepare_rejects_a_value_outside_the_configured_pay_methods(mixed $entry): void
+    {
+        $this->migratePackageTables();
+        $this->publishAndIncludeRoutes();
+        $billable = new CheckoutBillableUser;
+        $billable->setRawAttributes(['id' => 101]);
+        $this->actingAs($billable);
+
+        $this->post(route('portone.checkout.prepare'), ['product' => 1, 'payMethod' => $entry])
+            ->assertStatus(422)
+            ->assertJsonStructure(['error']);
+
+        $this->assertSame(0, Payment::query()->count());
+    }
+
+    /**
+     * @return array<string, array{mixed}>
+     */
+    public static function unknownEntries(): array
+    {
+        return [
+            'missing' => [null],
+            'not configured' => ['EASY_PAY:KAKAOPAY'],
+            'not a string' => [['CARD']],
+        ];
     }
 
     private function migratePackageTables(): void

@@ -9,7 +9,9 @@
 >
     <h1>{{ $product->name }}</h1>
     <p>{{ number_format($product->price) }} KRW</p>
-    <button id="portone-checkout-button" type="button" @disabled($missingConfiguration)>Start payment</button>
+    @foreach($payMethods as $payMethod)
+        <button @if($loop->first) id="portone-checkout-button" @endif type="button" data-portone-pay-method="{{ $payMethod }}" @disabled($missingConfiguration)>Start payment{{ count($payMethods) > 1 ? " ({$payMethod})" : '' }}</button>
+    @endforeach
     <p id="portone-checkout-status" role="status">{{ $statusText }}</p>
 </main>
 

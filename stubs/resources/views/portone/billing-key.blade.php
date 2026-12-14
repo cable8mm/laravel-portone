@@ -12,7 +12,9 @@
         <p id="portone-billing-key-status" role="status">{{ $statusText }}</p>
         <a href="{{ route('portone.billing-key') }}">Back</a>
     @else
-        <button id="portone-billing-key-button" type="button" @disabled($missingConfiguration)>Register card</button>
+        @foreach($payMethods as $payMethod)
+            <button @if($loop->first) id="portone-billing-key-button" @endif type="button" data-portone-pay-method="{{ $payMethod }}" @disabled($missingConfiguration)>{{ $payMethod === 'CARD' ? 'Register card' : "Register ({$payMethod})" }}</button>
+        @endforeach
         <p id="portone-billing-key-status" role="status">{{ $statusText }}</p>
     @endif
 </main>

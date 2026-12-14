@@ -1,0 +1,12 @@
+{
+	"recordedAt": "2026-12-14T13:24:25+00:00",
+	"publishedStubs": true,
+	"scenarios": {
+		"completedEasyPayment": {
+			"payMethodEntry": "EASY_PAY",
+			"paymentId": "1505afec-af4e-4f6f-93c3-2c16f5baee71",
+			"totalAmount": 10000,
+			"paymentStatus": "PAID"
+		}
+	}
+}

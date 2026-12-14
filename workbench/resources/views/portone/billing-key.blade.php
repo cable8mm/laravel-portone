@@ -20,7 +20,9 @@
             <p id="portone-billing-key-status" role="status" class="mt-4 text-center text-sm font-bold">{{ $statusText }}</p>
             <a href="{{ route('portone.billing-key') }}" class="btn-ghost mt-4 flex w-full">Back</a>
         @else
-            <button id="portone-billing-key-button" type="button" class="btn-primary mt-6 w-full py-4 text-lg" @disabled($missingConfiguration)>Register card</button>
+            @foreach ($payMethods as $payMethod)
+                <button @if($loop->first) id="portone-billing-key-button" @endif type="button" data-portone-pay-method="{{ $payMethod }}" class="btn-primary {{ $loop->first ? 'mt-6' : 'mt-3' }} w-full py-4 text-lg" @disabled($missingConfiguration)>{{ $payMethod === 'CARD' ? 'Register card' : "Register ({$payMethod})" }}</button>
+            @endforeach
             <p id="portone-billing-key-status" role="status" class="mt-4 text-center text-sm font-bold">{{ $statusText }}</p>
         @endif
     </main>

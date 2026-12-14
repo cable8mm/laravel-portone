@@ -503,7 +503,7 @@
 - [x] T-043 Removed: observe easy payments limited to card funding
   - Removed on 2026-12-14: the Package passes easy-payment values to the browser SDK and guarantees no funding limit (PRODUCT_SPEC.md External Systems "Easy payment methods"), so nothing is observed.
 
-- [ ] T-044 Payment methods in the checkout
+- [x] T-044 Payment methods in the checkout
   - Satisfies: PRODUCT_SPEC.md EL-053, EL-054, SCR-006, FR-047 to FR-050, FR-115, FR-116, FR-117, FR-156 (EASY_PAY on the billing-key pages), ERR-021, AC-046, AC-047, AC-099; ARCHITECTURE.md CMP-11, CMP-13, RD-23
   - Depends on: T-049 (moved to v0.9.0, then to v0.10.0, T-056)
   - External boundary: yes (browser payment window)

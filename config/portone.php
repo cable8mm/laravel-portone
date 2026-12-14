@@ -10,6 +10,12 @@ return [
     'store_id' => env('PORTONE_STORE_ID'),
     'channel_key' => env('PORTONE_CHANNEL_KEY'),
     'billing_channel_key' => env('PORTONE_BILLING_CHANNEL_KEY'),
+    // The payment methods the published checkout and billing-key pages offer, one button each:
+    // CARD, EASY_PAY, or EASY_PAY:<EasyPayProvider of the browser SDK>, for example EASY_PAY:KAKAOPAY.
+    'pay_methods' => ['CARD'],
+    // Passed to the browser SDK as easyPay.availablePayMethods (for example ['CARD']); empty passes nothing.
+    // Which values are honoured depends on the PG channel.
+    'easy_pay_available_pay_methods' => [],
     'pending_expire_after' => (int) (env('PORTONE_PENDING_EXPIRE_AFTER') ?: 1440),
     'expired_retention_days' => (int) (env('PORTONE_EXPIRED_RETENTION_DAYS') ?: 90),
     'webhook_retention_days' => (int) (env('PORTONE_WEBHOOK_RETENTION_DAYS') ?: 90),

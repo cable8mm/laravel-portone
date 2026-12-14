@@ -32,6 +32,8 @@ const parameters = {
   totalAmount: 10000,
   redirectUrl: "http://localhost/portone/checkout/completed/payment-123",
   customer: { customerId: "customer-123" },
+  payMethod: "CARD",
+  currency: "KRW",
   forceRedirect: true,
 };
 
@@ -40,6 +42,7 @@ const props: ComponentProps<typeof Checkout> = {
   storeId: "store-123",
   channelKey: "channel-456",
   prepareUrl: "/portone/checkout/prepare",
+  payMethods: ["CARD"],
   csrfToken: "csrf-token",
   missingConfiguration: false,
   state: "initial",
@@ -101,7 +104,7 @@ describe("published React checkout page", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("posts to prepare without an Inertia visit and requests payment with the prepare values plus the constants", async () => {
+  it("posts to prepare without an Inertia visit and requests payment with the prepare values unchanged", async () => {
     const fetch = vi.fn().mockResolvedValueOnce(response(parameters));
     vi.stubGlobal("fetch", fetch);
     const location = { assign: vi.fn() };
@@ -116,11 +119,7 @@ describe("published React checkout page", () => {
     expect(status.textContent).toBe("Loading");
     await waitFor(() => expect(requestPayment).toHaveBeenCalledTimes(1));
 
-    expect(requestPayment).toHaveBeenCalledWith({
-      ...parameters,
-      payMethod: "CARD",
-      currency: "KRW",
-    });
+    expect(requestPayment).toHaveBeenCalledWith(parameters);
     expect(fetch).toHaveBeenCalledWith("/portone/checkout/prepare", {
       method: "POST",
       headers: {
@@ -128,12 +127,33 @@ describe("published React checkout page", () => {
         "Content-Type": "application/json",
         "X-CSRF-TOKEN": "csrf-token",
       },
-      body: JSON.stringify({ product: 1 }),
+      body: JSON.stringify({ product: 1, payMethod: "CARD" }),
     });
     // The redirect flow leaves the page; the page never requests complete or navigates.
     await waitFor(() => expect(root.dataset.state).toBe("error"));
     expect(fetch).toHaveBeenCalledTimes(1);
     expect(location.assign).not.toHaveBeenCalled();
+  });
+
+  it("shows one button per pay method and prepares the clicked one", async () => {
+    const fetch = vi.fn().mockResolvedValueOnce(response(parameters));
+    vi.stubGlobal("fetch", fetch);
+    requestPayment.mockImplementation(() => new Promise(() => {}));
+    render(<Checkout {...props} payMethods={["CARD", "EASY_PAY:KAKAOPAY"]} />);
+
+    const buttons = screen.getAllByRole("button") as HTMLButtonElement[];
+    expect(buttons.map((button) => button.textContent)).toEqual([
+      "Start payment (CARD)",
+      "Start payment (EASY_PAY:KAKAOPAY)",
+    ]);
+    fireEvent.click(buttons[1]);
+
+    expect(buttons.every((button) => button.disabled)).toBe(true);
+    await waitFor(() => expect(requestPayment).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({
+      product: 1,
+      payMethod: "EASY_PAY:KAKAOPAY",
+    });
   });
 
   it("returns to Error when PortOne reports an error code", async () => {

@@ -21,11 +21,13 @@
 
         <dl class="mt-6 space-y-2 rounded-2xl bg-candy-50 p-4 text-sm">
             <div class="flex justify-between"><dt class="text-slate-500">주문자</dt><dd class="font-bold">{{ auth()->user()->name }}</dd></div>
-            <div class="flex justify-between"><dt class="text-slate-500">결제 수단</dt><dd class="font-bold">카드 (테스트)</dd></div>
+            <div class="flex justify-between"><dt class="text-slate-500">결제 수단</dt><dd class="font-bold">{{ implode(', ', $payMethods) }} (테스트)</dd></div>
             <div class="flex justify-between border-t-2 border-dashed border-candy-200 pt-2"><dt class="font-bold">결제 금액</dt><dd class="text-xl font-black text-candy-600">{{ number_format($product->price) }} KRW</dd></div>
         </dl>
 
-        <button id="portone-checkout-button" type="button" class="btn-primary mt-6 w-full py-4 text-lg" @disabled($missingConfiguration)>💳 결제하기</button>
+        @foreach ($payMethods as $payMethod)
+            <button @if($loop->first) id="portone-checkout-button" @endif type="button" data-portone-pay-method="{{ $payMethod }}" class="btn-primary {{ $loop->first ? 'mt-6' : 'mt-3' }} w-full py-4 text-lg" @disabled($missingConfiguration)>💳 결제하기{{ count($payMethods) > 1 ? " ({$payMethod})" : '' }}</button>
+        @endforeach
         <p id="portone-checkout-status" role="status" class="mt-4 rounded-full py-2 text-center text-sm font-bold bg-slate-100 text-slate-500 group-data-[state=loading]:bg-sky-soft group-data-[state=loading]:text-sky-600 group-data-[state=success]:bg-mint-100 group-data-[state=success]:text-mint-500 group-data-[state=error]:bg-candy-100 group-data-[state=error]:text-candy-600">{{ $statusText }}</p>
 
         <a href="{{ route('shop.payments.index') }}" class="btn-ghost mt-4 hidden w-full group-data-[state=success]:flex">🧾 결제 내역 보기</a>

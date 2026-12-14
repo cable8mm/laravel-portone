@@ -1,18 +1,15 @@
 import PortOne from "@portone/browser-sdk/v2";
 
-const PAYMENT_METHOD = "CARD";
-const CURRENCY = "KRW";
-
 const checkout = document.querySelector("[data-portone-checkout]");
 
 if (checkout) {
-  const button = checkout.querySelector("#portone-checkout-button");
+  const buttons = checkout.querySelectorAll("[data-portone-pay-method]");
   const status = checkout.querySelector("#portone-checkout-status");
 
   const setState = (state, text, disabled) => {
     checkout.dataset.state = state;
     status.textContent = text;
-    button.disabled = disabled;
+    buttons.forEach((button) => (button.disabled = disabled));
   };
 
   // A closed payment window returns nothing; back navigation must not leave Loading stuck.
@@ -40,19 +37,20 @@ if (checkout) {
     return response.json();
   };
 
-  if (!button.disabled) {
+  buttons.forEach((button) => {
+    if (button.disabled) {
+      return;
+    }
+
     button.addEventListener("click", async () => {
       setState("loading", "Loading", true);
 
       try {
         const parameters = await post(checkout.dataset.prepareUrl, {
           product: checkout.dataset.product,
+          payMethod: button.dataset.portonePayMethod,
         });
-        const result = await PortOne.requestPayment({
-          ...parameters,
-          payMethod: PAYMENT_METHOD,
-          currency: CURRENCY,
-        });
+        const result = await PortOne.requestPayment(parameters);
 
         if (result && result.code) {
           setState("error", "Error", false);
@@ -65,5 +63,5 @@ if (checkout) {
         setState("error", "Error", false);
       }
     });
-  }
+  });
 }

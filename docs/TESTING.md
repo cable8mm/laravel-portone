@@ -164,6 +164,7 @@ composer live -- --filter PortOneCheckoutFlowTest    # 하나만
 | -------------------------------- | ----------------------------------- | --------------------------------------------------------------------------------- |
 | `PortOneCheckoutCompletionTest`  | 10,000원 결제 1회 완료              | 조회 probe 관측(`probes/portone-payment-lookup-observation.json`)           |
 | `PortOneCheckoutFlowTest`        | 10,000원 결제 1회 완료, 1회 창 닫기 | —                                                                                 |
+| `PortOneEasyPayFlowTest`         | 10,000원 간편결제 1회 완료          | `PORTONE_E2E_EASY_PAY_CHANNEL_KEY`(간편결제를 받는 테스트 채널, 카카오페이 테스트 CID `TC0ONETIME`). KCP 테스트 채널은 간편결제를 거절(`DR02`) |
 | `PortOnePaymentCancellationTest` | 100원 결제 2회 완료                 | —                                                                                 |
 | `PortOnePaymentCompletionTest`   | 100원 결제 1회 완료                 | 조회 probe 관측                                                                   |
 | `PortOneAmountMismatchTest`      | 100원 결제 2회 완료                 | — (결제 뒤 레코드 금액을 1000원으로 바꿔 불일치를 만들고, 자동 취소를 확인)       |

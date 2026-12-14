@@ -36,7 +36,7 @@ async function renderPage({ disabled = false, state = "initial" } = {}) {
 			data-csrf-token="csrf-token"
 			data-state="${state}"
 		>
-			<button id="portone-billing-key-button" type="button"${disabled ? " disabled" : ""}>Register card</button>
+			<button id="portone-billing-key-button" type="button" data-portone-pay-method="CARD"${disabled ? " disabled" : ""}>Register card</button>
 			<p id="portone-billing-key-status" role="status">Idle</p>
 		</main>`;
 
@@ -83,7 +83,7 @@ describe("published billing-key script", () => {
         "Content-Type": "application/json",
         "X-CSRF-TOKEN": "csrf-token",
       },
-      body: JSON.stringify({}),
+      body: JSON.stringify({ payMethod: "CARD" }),
     });
     // The redirect flow leaves the page; still being here means it did not start.
     await vi.waitFor(() => expect(root.dataset.state).toBe("error"));

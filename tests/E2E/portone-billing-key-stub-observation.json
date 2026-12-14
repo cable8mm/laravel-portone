@@ -1,11 +1,11 @@
 {
-	"recordedAt": "2026-11-17T17:06:00+00:00",
+	"recordedAt": "2026-12-14T13:12:08+00:00",
 	"channel": "NHN KCP test (PORTONE_BILLING_CHANNEL_KEY, or PORTONE_E2E_CHANNEL_KEY when unset)",
 	"publishedStubs": true,
 	"secretsRecorded": false,
 	"scenarios": {
 		"issued": {
-			"issueId": "bk049b9a5efb71769857cf0461b6f74abe",
+			"issueId": "bk16cfd07a9acb886ebbbdc95e9de92e27",
 			"pageState": "issued",
 			"redirectQuery": {
 				"keys": [

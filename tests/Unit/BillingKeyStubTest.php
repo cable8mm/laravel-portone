@@ -132,11 +132,11 @@ class BillingKeyStubTest extends TestCase
         $response->assertSee('data-prepare-url="'.route('portone.billing-key.prepare').'"', false);
         $response->assertSee('data-csrf-token="'.csrf_token().'"', false);
         $response->assertSee('data-state="initial"', false);
-        $response->assertSee('<button id="portone-billing-key-button" type="button" >Register card</button>', false);
+        $response->assertSee('<button  id="portone-billing-key-button"  type="button" data-portone-pay-method="CARD" >Register card</button>', false);
         $response->assertSee('<p id="portone-billing-key-status" role="status">Idle</p>', false);
         $this->assertLessThan(
             strpos($response->getContent(), '<p id="portone-billing-key-status"'),
-            strpos($response->getContent(), '<button id="portone-billing-key-button"'),
+            strpos($response->getContent(), 'id="portone-billing-key-button"'),
         );
         $this->assertSame(0, BillingKey::query()->count());
     }
@@ -162,7 +162,7 @@ class BillingKeyStubTest extends TestCase
 
             $response->assertOk();
             $response->assertSee('data-state="error"', false);
-            $response->assertSee('<button id="portone-billing-key-button" type="button" disabled>Register card</button>', false);
+            $response->assertSee('<button  id="portone-billing-key-button"  type="button" data-portone-pay-method="CARD" disabled>Register card</button>', false);
             $response->assertSee('<p id="portone-billing-key-status" role="status">Error</p>', false);
         }
     }
@@ -183,7 +183,7 @@ class BillingKeyStubTest extends TestCase
         $user = $this->user();
         $this->actingAs($user);
 
-        $response = $this->postJson(route('portone.billing-key.prepare'), ['issueName' => 'Untrusted', 'customerId' => 'other']);
+        $response = $this->postJson(route('portone.billing-key.prepare'), ['payMethod' => 'CARD', 'issueName' => 'Untrusted', 'customerId' => 'other']);
 
         $record = BillingKey::query()->sole();
         $response->assertOk();
@@ -199,6 +199,33 @@ class BillingKeyStubTest extends TestCase
         ]);
         $this->assertSame(['PENDING', 'Card registration', $user->portOneId()], [$record->status, $record->issue_name, $record->customer_id]);
         $this->assertSame([], $this->gateway->requests);
+    }
+
+    public function test_prepare_returns_the_easy_payment_issue_values_of_the_entry(): void
+    {
+        $this->includePublishedRoutes();
+        config([
+            'portone.pay_methods' => ['CARD', 'EASY_PAY:KAKAOPAY'],
+            'portone.easy_pay_available_pay_methods' => ['CARD'],
+        ]);
+        $this->actingAs($this->user());
+
+        $this->postJson(route('portone.billing-key.prepare'), ['payMethod' => 'EASY_PAY:KAKAOPAY'])
+            ->assertOk()
+            ->assertJsonPath('billingKeyMethod', 'EASY_PAY')
+            ->assertJsonPath('easyPay', ['easyPayProvider' => 'KAKAOPAY', 'availablePayMethods' => ['CARD']]);
+    }
+
+    public function test_prepare_rejects_a_value_outside_the_configured_pay_methods(): void
+    {
+        $this->includePublishedRoutes();
+        $this->actingAs($this->user());
+
+        $this->postJson(route('portone.billing-key.prepare'), ['payMethod' => 'EASY_PAY:KAKAOPAY'])
+            ->assertStatus(422)
+            ->assertJsonStructure(['error']);
+
+        $this->assertSame(0, BillingKey::query()->count());
     }
 
     public function test_completed_issues_the_key_and_renders_the_issued_state_without_the_key(): void
