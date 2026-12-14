@@ -110,4 +110,58 @@ interface SubscriptionGateway
      * @throws PortOneException PortOne이 요청을 거절했을 때(원문 그대로)
      */
     public function retrySubscriptionInvoice(string $invoiceId): void;
+
+    /**
+     * PortOne 구독을 고친다(updateSubscription). $changes에 있는 키만 보낸다: items(전체 항목 목록), endDate(Y-m-d,
+     * null이면 종료일을 지운다), nextBillingDate(Y-m-d), sendInvoiceEmail.
+     *
+     * @param  string  $subscriptionId  PortOne 구독 ID
+     * @param  array{items?: list<array{productId: string, quantity: int}>, endDate?: string|null, nextBillingDate?: string, sendInvoiceEmail?: bool}  $changes  바꿀 값
+     *
+     * @throws ConfigurationException API Secret이 설정되지 않았을 때(요청 없음)
+     * @throws PortOneException PortOne이 요청을 거절했을 때(원문 그대로)
+     */
+    public function updateSubscription(string $subscriptionId, array $changes): void;
+
+    /**
+     * PortOne 구독을 일시 정지한다(pauseSubscription).
+     *
+     * @param  string  $subscriptionId  PortOne 구독 ID
+     *
+     * @throws ConfigurationException API Secret이 설정되지 않았을 때(요청 없음)
+     * @throws PortOneException PortOne이 요청을 거절했을 때(원문 그대로)
+     */
+    public function pauseSubscription(string $subscriptionId): void;
+
+    /**
+     * 일시 정지한 PortOne 구독을 다시 시작한다(resumeSubscription).
+     *
+     * @param  string  $subscriptionId  PortOne 구독 ID
+     *
+     * @throws ConfigurationException API Secret이 설정되지 않았을 때(요청 없음)
+     * @throws PortOneException PortOne이 요청을 거절했을 때(원문 그대로)
+     */
+    public function resumeSubscription(string $subscriptionId): void;
+
+    /**
+     * PortOne 구독에 할인을 붙인다(addSubscriptionDiscount).
+     *
+     * @param  string  $subscriptionId  PortOne 구독 ID
+     * @param  array{discountId: string, appliesTo: array<string, mixed>, duration: array<string, mixed>}  $discount  Coupon::toPortOne()의 값
+     *
+     * @throws ConfigurationException API Secret이 설정되지 않았을 때(요청 없음)
+     * @throws PortOneException PortOne이 요청을 거절했을 때(원문 그대로)
+     */
+    public function addSubscriptionDiscount(string $subscriptionId, array $discount): void;
+
+    /**
+     * PortOne 구독에서 할인의 모든 적용을 뗀다(removeSubscriptionDiscount, appliesTo 없이; T-058).
+     *
+     * @param  string  $subscriptionId  PortOne 구독 ID
+     * @param  string  $discountId  PortOne 할인 ID
+     *
+     * @throws ConfigurationException API Secret이 설정되지 않았을 때(요청 없음)
+     * @throws PortOneException PortOne이 요청을 거절했을 때(원문 그대로)
+     */
+    public function removeSubscriptionDiscount(string $subscriptionId, string $discountId): void;
 }

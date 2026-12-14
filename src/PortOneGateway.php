@@ -7,6 +7,7 @@ namespace Cable8mm\LaravelPortone;
 use Cable8mm\LaravelPortone\Exceptions\ConfigurationException;
 use Cable8mm\PortonePhp\Client\PortOneClient;
 use Cable8mm\PortonePhp\Exception\PortOneException;
+use Cable8mm\PortonePhp\ExplicitNull;
 use Cable8mm\PortonePhp\Model\BillingKeyInfo;
 use Cable8mm\PortonePhp\Model\Payment as PaymentModel;
 
@@ -362,5 +363,86 @@ class PortOneGateway implements BillingKeyGateway, PaymentGateway, SubscriptionG
         }
 
         return $apiSecret;
+    }
+
+    /**
+     * PortOne 구독을 고친다. endDate가 null이면 ExplicitNull로 보내 종료일을 지운다.
+     *
+     * @param  string  $subscriptionId  PortOne 구독 ID
+     * @param  array{items?: list<array{productId: string, quantity: int}>, endDate?: string|null, nextBillingDate?: string, sendInvoiceEmail?: bool}  $changes  바꿀 값
+     *
+     * @throws ConfigurationException API Secret이 설정되지 않았을 때
+     * @throws PortOneException PortOne API 호출이 실패했을 때 (원문 그대로 전달)
+     */
+    public function updateSubscription(string $subscriptionId, array $changes): void
+    {
+        $endDate = array_key_exists('endDate', $changes) ? ($changes['endDate'] ?? ExplicitNull::value()) : null;
+
+        $this->client()->subscription->updateSubscription(
+            subscriptionId: $subscriptionId,
+            items: $changes['items'] ?? null, // @phpstan-ignore argument.type (portone-php types this OpenAPI array as a map; T-058 sent a list)
+            endDate: $endDate,
+            sendInvoiceEmail: $changes['sendInvoiceEmail'] ?? null,
+            nextBillingDate: $changes['nextBillingDate'] ?? null,
+        );
+    }
+
+    /**
+     * PortOne 구독을 일시 정지한다.
+     *
+     * @param  string  $subscriptionId  PortOne 구독 ID
+     *
+     * @throws ConfigurationException API Secret이 설정되지 않았을 때
+     * @throws PortOneException PortOne API 호출이 실패했을 때 (원문 그대로 전달)
+     */
+    public function pauseSubscription(string $subscriptionId): void
+    {
+        $this->client()->subscription->pauseSubscription($subscriptionId);
+    }
+
+    /**
+     * 일시 정지한 PortOne 구독을 다시 시작한다.
+     *
+     * @param  string  $subscriptionId  PortOne 구독 ID
+     *
+     * @throws ConfigurationException API Secret이 설정되지 않았을 때
+     * @throws PortOneException PortOne API 호출이 실패했을 때 (원문 그대로 전달)
+     */
+    public function resumeSubscription(string $subscriptionId): void
+    {
+        $this->client()->subscription->resumeSubscription($subscriptionId);
+    }
+
+    /**
+     * PortOne 구독에 할인을 붙인다.
+     *
+     * @param  string  $subscriptionId  PortOne 구독 ID
+     * @param  array{discountId: string, appliesTo: array<string, mixed>, duration: array<string, mixed>}  $discount  Coupon::toPortOne()의 값
+     *
+     * @throws ConfigurationException API Secret이 설정되지 않았을 때
+     * @throws PortOneException PortOne API 호출이 실패했을 때 (원문 그대로 전달)
+     */
+    public function addSubscriptionDiscount(string $subscriptionId, array $discount): void
+    {
+        $this->client()->subscription->addSubscriptionDiscount(
+            subscriptionId: $subscriptionId,
+            discountId: $discount['discountId'],
+            appliesTo: $discount['appliesTo'],
+            duration: $discount['duration'],
+        );
+    }
+
+    /**
+     * PortOne 구독에서 할인의 모든 적용을 뗀다.
+     *
+     * @param  string  $subscriptionId  PortOne 구독 ID
+     * @param  string  $discountId  PortOne 할인 ID
+     *
+     * @throws ConfigurationException API Secret이 설정되지 않았을 때
+     * @throws PortOneException PortOne API 호출이 실패했을 때 (원문 그대로 전달)
+     */
+    public function removeSubscriptionDiscount(string $subscriptionId, string $discountId): void
+    {
+        $this->client()->subscription->removeSubscriptionDiscount(subscriptionId: $subscriptionId, discountId: $discountId);
     }
 }
