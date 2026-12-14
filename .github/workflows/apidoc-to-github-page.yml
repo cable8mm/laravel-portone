@@ -2,6 +2,7 @@ name: apidoc-to-github-pages
 
 on:
     workflow_call:
+    workflow_dispatch:
     release:
         types: [released]
 
@@ -16,13 +17,12 @@ concurrency:
     group: "pages"
     cancel-in-progress: false
 
+# The build and the deployment are separate jobs: deploy-pages can find no artifact right after the upload,
+# and a failed deployment can then be run again without uploading a second artifact.
 jobs:
-    deploy:
+    build:
         # Forks have no GitHub Pages site for this repository.
         if: github.repository == 'cable8mm/laravel-portone'
-        environment:
-            name: github-pages
-            url: ${{ steps.deployment.outputs.page_url }}
         runs-on: ubuntu-latest
         steps:
             - name: Checkout
@@ -41,6 +41,14 @@ jobs:
               with:
                   # Upload entire repository
                   path: ./build
+
+    deploy:
+        needs: build
+        environment:
+            name: github-pages
+            url: ${{ steps.deployment.outputs.page_url }}
+        runs-on: ubuntu-latest
+        steps:
             - name: Deploy to GitHub Pages
               id: deployment
               uses: actions/deploy-pages@v5
