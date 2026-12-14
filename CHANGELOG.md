@@ -10,6 +10,14 @@ Whether an easy payment works depends on the PG channel: the NHN KCP test channe
 
 See the README "업그레이드" section.
 
+### What's Changed
+
+* docs: drop the card-only policy for easy payments by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/cable8mm/laravel-portone/pull/91
+* feat: offer the configured payment methods in the checkout stubs (T-044) by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/cable8mm/laravel-portone/pull/92
+* docs: document the payment methods for v0.10.0 (T-056) by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/cable8mm/laravel-portone/pull/93
+
+**Full Changelog**: https://github.com/cable8mm/laravel-portone/compare/v0.9.0...v0.10.0
+
 ## v0.9.0 - 2026-12-14
 
 Subscriptions are now PortOne V2 subscriptions: PortOne schedules and charges, and the Package records the result from webhooks and lookups. `Billable::subscribe()` and `preRegister()` start them; items, coupons, pause, cancel, resume and the billing key can be changed, and `SubscriptionCatalog` manages products, discounts and invoice email templates.
@@ -81,6 +89,12 @@ v0.7.3은 `Date::use(CarbonImmutable::class)`를 쓰는 애플리케이션(Larav
 - 브라우저 복귀, `Transaction.Paid` 웹훅, 만료 확인의 결제 확정과 `portone:expire-pending`, 중복 결제 취소, 빌링키 발급 확인·삭제가 `CarbonImmutable`을 받으면 `TypeError`(HTTP 500)가 나던 문제를 고쳤습니다. 날짜 타입을 `Carbon\CarbonInterface`로 바꿨습니다.
 - 위 흐름의 테스트를 불변 날짜(`CarbonImmutable`)로도 실행합니다.
 
+### What's Changed
+
+* fix: accept immutable dates from Date::use (T-054) by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/cable8mm/laravel-portone/pull/65
+
+**Full Changelog**: https://github.com/cable8mm/laravel-portone/compare/v0.7.2...v0.7.3
+
 ## v0.7.2 - 2026-11-16
 
 v0.7.2는 Laravel React 스타터 킷(Inertia + React + TypeScript)용 체크아웃 스텁을 추가합니다. 호환성이 깨지는 변경은 없습니다.
@@ -105,6 +119,12 @@ v0.7.2는 Laravel React 스타터 킷(Inertia + React + TypeScript)용 체크아
 
 - PC 크롬에서 `127.0.0.1`·`localhost`로 띄운 앱을 결제하면, 크롬의 로컬 네트워크 접근 검사 때문에 KCP 결제창이 승인 뒤 "결제가 진행중입니다"에서 멈출 수 있습니다(결제 자체는 `PAID`). README "화면 확인"을 참고하세요.
 - `portone-stubs`(Blade) 발행 파일은 v0.7.0과 같습니다.
+
+### What's Changed
+
+* feat: Inertia React checkout stubs (T-053) by [@replworks-bot](https://github.com/replworks-bot) in https://github.com/cable8mm/laravel-portone/pull/64
+
+**Full Changelog**: https://github.com/cable8mm/laravel-portone/compare/v0.7.0...v0.7.2
 
 ## v0.7.0 - 2026-11-11
 
