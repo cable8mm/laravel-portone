@@ -666,8 +666,8 @@
     - The report is in .replworks/observations/<date>-subscription-billing.md and indexed in .replworks/observations/README.md; it contains no secret or billing key value.
     - The [UNVERIFIED] marks of U1 to U5, U7, and U12 are cleared only after human confirmation.
 
-- [ ] T-058 Observe subscription changes, quantities, and discounts
-  - Satisfies: PRODUCT_SPEC.md External Systems "PortOne V2 subscriptions open items" U6, U8, U9, U11
+- [x] T-058 Observe subscription changes, quantities, and discounts
+  - Satisfies: PRODUCT_SPEC.md External Systems "PortOne V2 subscriptions" U6, U8, U9, U11
   - Depends on: T-057
   - External boundary: yes (verification task)
   - Acceptance criteria:
@@ -730,7 +730,7 @@
   - External boundary: yes
   - Acceptance criteria:
     - Each element sends exactly the one PortOne request of its FR and then syncs; a record in a status its FR does not accept throws ERR-027 without a request.
-    - Coupons are checked before any request (ERR-030); applied and removed discounts appear in discounts.
+    - Coupons are checked before any request (ERR-030); applied and removed discounts appear in discounts with status and remainingCount; EL-099 removes every application of the discount.
     - Live: quantity change, product swap, a PERCENT coupon, pause and unpause, cancel at period end and resume, billing date change, and cancelNow each match PortOne after the call.
     - Unit tests and static checks pass.
 
