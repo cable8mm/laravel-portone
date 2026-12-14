@@ -18,6 +18,7 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Orchestra\Testbench\TestCase;
 use Psr\Http\Message\RequestInterface;
+use Psr\Http\Message\ResponseInterface;
 use Throwable;
 
 /**
@@ -38,7 +39,7 @@ class SubscriptionCatalogTest extends TestCase
 
     private const TEMPLATE_ID = 'invoice-email-template-01a27479-5cc4-7681-8627-82008b790cf8';
 
-    /** @var list<array{request: RequestInterface}> */
+    /** @var array<array{request: RequestInterface, response: ResponseInterface|null, error: mixed, options: array<mixed>}> */
     private array $history = [];
 
     private MockHandler $responses;
@@ -184,11 +185,11 @@ class SubscriptionCatalogTest extends TestCase
      */
     private function sent(): array
     {
-        return array_map(static function (array $entry): array {
+        return array_values(array_map(static function (array $entry): array {
             $body = (string) $entry['request']->getBody();
 
             return [$entry['request']->getMethod(), $entry['request']->getUri()->getPath(), $body === '' || $body === '{}' ? null : json_decode($body, true)];
-        }, $this->history);
+        }, $this->history));
     }
 
     private function caught(\Closure $operation): ?Throwable
