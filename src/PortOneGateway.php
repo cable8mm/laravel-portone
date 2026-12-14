@@ -6,6 +6,7 @@ namespace Cable8mm\LaravelPortone;
 
 use Cable8mm\LaravelPortone\Exceptions\ConfigurationException;
 use Cable8mm\PortonePhp\Client\PortOneClient;
+use Cable8mm\PortonePhp\Client\SubscriptionClient;
 use Cable8mm\PortonePhp\Exception\PortOneException;
 use Cable8mm\PortonePhp\ExplicitNull;
 use Cable8mm\PortonePhp\Model\BillingKeyInfo;
@@ -346,7 +347,17 @@ class PortOneGateway implements BillingKeyGateway, PaymentGateway, SubscriptionG
         $baseUrl = config('portone.base_url');
         $baseUrl = is_string($baseUrl) && $baseUrl !== '' ? $baseUrl : 'https://api.portone.io';
 
-        return new PortOneClient($apiSecret, new PortOneRequestExecutor($apiSecret, $baseUrl));
+        return new PortOneClient($apiSecret, app()->make(PortOneRequestExecutor::class, ['apiSecret' => $apiSecret, 'baseUrl' => $baseUrl]));
+    }
+
+    /**
+     * 상품, 할인, 청구서 이메일 템플릿 요청을 보낼 PortOne 구독 클라이언트를 돌려준다(CMP-31).
+     *
+     * @throws ConfigurationException API Secret이 설정되지 않았을 때
+     */
+    public function subscriptionClient(): SubscriptionClient
+    {
+        return $this->client()->subscription;
     }
 
     /**

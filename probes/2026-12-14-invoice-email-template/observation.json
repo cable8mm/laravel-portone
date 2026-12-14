@@ -1,0 +1,46 @@
+{
+    "recordedAt": "2026-12-14T12:05:42+00:00",
+    "steps": [
+        {
+            "step": "spec body only",
+            "request": {
+                "name": "T-065 probe acefdb8e",
+                "senders": {
+                    "koKr": {
+                        "companyName": "T-065 probe",
+                        "email": "billing@example.com"
+                    }
+                },
+                "events": [
+                    "PAID"
+                ]
+            },
+            "status": 400,
+            "response": {
+                "type": "INVALID_REQUEST",
+                "message": "Invalid value for: body\n\nReason: missing required field \"fromEmail\"\nLocation: line 1, column 128 (byte offset)\n{\"name\":\"T-065 probe acefdb8e\",\"senders\":{\"koKr\":{\"companyName\":\"T-065 probe\",\"email\":\"billing@example.com\"}},\"events\":[\"PAID\"]}\n                                                                                                                               ^ ERROR!\n        "
+            }
+        },
+        {
+            "step": "with top-level fromEmail",
+            "request": {
+                "name": "T-065 probe acefdb8e",
+                "senders": {
+                    "koKr": {
+                        "companyName": "T-065 probe",
+                        "email": "billing@example.com"
+                    }
+                },
+                "events": [
+                    "PAID"
+                ],
+                "fromEmail": "billing@example.com"
+            },
+            "status": 400,
+            "response": {
+                "type": "INVALID_REQUEST",
+                "message": "Invalid value for: body\n\nReason: expected '{'\nLocation: line 1, column 141 (byte offset)\n{\"name\":\"T-065 probe acefdb8e\",\"senders\":{\"koKr\":{\"companyName\":\"T-065 probe\",\"email\":\"billing@example.com\"}},\"events\":[\"PAID\"],\"fromEmail\":\"billing@example.com\"}\n                                                                                                                                            ^ ERROR!\n        "
+            }
+        }
+    ]
+}

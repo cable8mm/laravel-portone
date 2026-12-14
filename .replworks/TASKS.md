@@ -745,7 +745,7 @@
     - Live: a pre-registered subscription completed in the browser becomes ACTIVE through webhooks, with SubscriptionStarted and PaymentCompleted.
     - Unit tests and static checks pass.
 
-- [ ] T-065 Subscription catalog
+- [x] T-065 Subscription catalog
   - Satisfies: PRODUCT_SPEC.md SCR-013 (EL-101, EL-111, EL-112), FR-193, ERR-031, AC-135; ARCHITECTURE.md CMP-31, RD-57
   - Depends on: T-060
   - External boundary: yes
