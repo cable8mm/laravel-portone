@@ -689,7 +689,7 @@
     - Report and index as T-057; the [UNVERIFIED] mark of U10 is cleared only after human confirmation.
 
 - [x] T-060 Subscription storage and sync
-  - Satisfies: PRODUCT_SPEC.md Outputs (Customer record subscription_billing_key, Subscription item record), SCR-013 (EL-078, EL-080, EL-086, EL-097, EL-102), FR-065, FR-144, FR-172 to FR-174, FR-192, FR-194, ERR-028, ERR-031, AC-066, AC-134, AC-139; TECH_STACK.md section 1 and section 3; ARCHITECTURE.md SF-17, CMP-24, CMP-25, CMP-30, CMP-32, AR-10, INV-24, RD-50, RD-54, RD-56, RD-58
+  - Satisfies: PRODUCT_SPEC.md Outputs (Customer record subscription_billing_key, Subscription item record), SCR-013 (EL-078, EL-080, EL-086, EL-097, EL-102), FR-065, FR-144, FR-172 to FR-174, FR-192, FR-194, ERR-028, ERR-031, AC-066, AC-134, AC-139, AC-140; TECH_STACK.md section 1 and section 3; ARCHITECTURE.md SF-17, CMP-24, CMP-25, CMP-30, CMP-32, AR-10, INV-24, RD-50, RD-54, RD-56, RD-58
   - Depends on: T-057
   - External boundary: yes
   - Acceptance criteria:
@@ -697,6 +697,7 @@
     - The self-billed classes (ChargeSubscriptionsCommand, ChargeSubscription, the period arithmetic of SubscriptionLifecycle) and their tests are removed.
     - FR-172 maps every PortOne field and status of a recorded subscription; FR-174 dispatches each event once; EL-097 continues after a failed record and exits with a failure code.
     - FR-172 completes the Payment record of a PAID failed_invoice_id invoice and clears the retry fields (AC-139).
+    - FR-172 marks a Subscription item record that no longer matches a PortOne item with removed_at instead of deleting it (AC-140).
     - Mocks of PortOne subscription responses are traced to the T-057 observation or the PortOne OpenAPI document.
     - A live sync of the T-057 subscription through the Package matches PortOne, and a paid invoice with no Payment record gets one (RD-56).
     - EL-049 keeps satisfying FR-089 to FR-091.

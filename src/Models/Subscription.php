@@ -71,11 +71,21 @@ class Subscription extends Model
     }
 
     /**
-     * PortOne 구독 항목을 거울처럼 담은 구독 항목 기록.
+     * 지금 구독 중인 항목 기록(removed_at이 null).
      *
      * @return HasMany<SubscriptionItem, $this>
      */
     public function items(): HasMany
+    {
+        return $this->hasMany(SubscriptionItem::class)->whereNull('removed_at')->orderBy('id');
+    }
+
+    /**
+     * 구독에서 빠진 항목까지 포함한 모든 구독 항목 기록.
+     *
+     * @return HasMany<SubscriptionItem, $this>
+     */
+    public function itemHistory(): HasMany
     {
         return $this->hasMany(SubscriptionItem::class)->orderBy('id');
     }

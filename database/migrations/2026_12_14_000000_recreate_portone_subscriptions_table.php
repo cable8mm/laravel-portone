@@ -54,6 +54,7 @@ return new class extends Migration
             $table->foreignId('subscription_id')->constrained('portone_subscriptions');
             $table->string('product_id');
             $table->unsignedInteger('quantity');
+            $table->timestamp('removed_at')->nullable();
         });
 
         Schema::table('portone_payments', function (Blueprint $table): void {

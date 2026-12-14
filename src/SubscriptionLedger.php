@@ -7,12 +7,13 @@ namespace Cable8mm\LaravelPortone;
 use Cable8mm\LaravelPortone\Models\Subscription;
 use Cable8mm\LaravelPortone\Models\SubscriptionItem;
 use Closure;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Facades\DB;
 
 /**
- * 구독 기록과 구독 항목 기록의 저장소(CMP-32). 판단하지 않고, PortOne을 호출하지 않으며, 기록을 지우지 않는다.
+ * 구독 기록과 구독 항목 기록의 저장소(CMP-32). 판단하지 않고, PortOne을 호출하지 않으며, 기록을 지우지 않는다(FR-144).
  *
  * @phpstan-import-type Snapshot from SubscriptionLifecycle
  */
@@ -75,7 +76,10 @@ class SubscriptionLedger
     }
 
     /**
-     * 구독 기록의 값을 저장하고 구독 항목 기록을 주어진 항목으로 바꾼다. 같은 위치의 항목 기록은 고쳐 쓴다.
+     * 구독 기록의 값을 저장하고 현재 구독 항목 기록을 PortOne 항목에 맞춘다(FR-172).
+     *
+     * 상품과 수량이 같은 현재 기록은 그대로 두고, 짝이 없는 현재 기록은 removed_at을 적어 남기며,
+     * 짝이 없는 PortOne 항목은 새 기록으로 만든다. 기록은 지우지 않는다(FR-144).
      *
      * @param  Subscription  $subscription  잠근 구독 기록
      * @param  array<string, mixed>  $values  저장할 값
@@ -85,26 +89,29 @@ class SubscriptionLedger
     {
         $subscription->forceFill($values)->save();
 
-        $existing = SubscriptionItem::query()->where('subscription_id', $subscription->id)->orderBy('id')->get()->values();
+        $unmatched = $this->currentItems($subscription)->keyBy('id');
+        $added = [];
 
-        foreach ($items as $index => $item) {
-            $record = $existing->get($index);
+        foreach ($items as $item) {
+            $match = $unmatched->first(static fn (SubscriptionItem $record): bool => $record->product_id === $item['product_id'] && $record->quantity === $item['quantity']);
 
-            if ($record === null) {
-                SubscriptionItem::query()->create(['subscription_id' => $subscription->id, ...$item]);
-            } elseif ($record->product_id !== $item['product_id'] || $record->quantity !== $item['quantity']) {
-                $record->forceFill($item)->save();
+            if ($match === null) {
+                $added[] = $item;
+            } else {
+                $unmatched->forget($match->id);
             }
         }
 
-        // FR-172 replaces the items with the PortOne items, so an item PortOne no longer has is removed.
-        $surplus = $existing->slice(count($items))->pluck('id')->all();
+        if ($unmatched->isNotEmpty()) {
+            SubscriptionItem::query()->whereKey($unmatched->keys()->all())->update(['removed_at' => now()]);
+        }
 
-        if ($surplus !== []) {
-            SubscriptionItem::query()->whereKey($surplus)->delete();
+        foreach ($added as $item) {
+            SubscriptionItem::query()->create(['subscription_id' => $subscription->id, ...$item]);
         }
 
         $subscription->unsetRelation('items');
+        $subscription->unsetRelation('itemHistory');
     }
 
     /**
@@ -118,14 +125,27 @@ class SubscriptionLedger
         return [
             'status' => $subscription->status,
             'ends_at' => $subscription->ends_at?->getTimestamp(),
-            'items' => array_values(SubscriptionItem::query()
-                ->where('subscription_id', $subscription->id)
-                ->orderBy('id')
-                ->get()
+            'items' => array_values($this->currentItems($subscription)
+                ->sortBy([['product_id', 'asc'], ['quantity', 'asc']])
                 ->map(static fn (SubscriptionItem $item): array => ['product_id' => $item->product_id, 'quantity' => $item->quantity])
                 ->all()),
             'send_invoice_email' => $subscription->send_invoice_email,
             'discounts' => $subscription->discounts,
         ];
+    }
+
+    /**
+     * 구독 기록의 현재 구독 항목 기록(removed_at이 null), 키 오름차순.
+     *
+     * @param  Subscription  $subscription  구독 기록
+     * @return Collection<int, SubscriptionItem>
+     */
+    private function currentItems(Subscription $subscription): Collection
+    {
+        return SubscriptionItem::query()
+            ->where('subscription_id', $subscription->id)
+            ->whereNull('removed_at')
+            ->orderBy('id')
+            ->get();
     }
 }

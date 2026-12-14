@@ -169,6 +169,39 @@ class SubscriptionSyncTest extends TestCase
         $this->assertSame(['getSubscription t058-s1-e8f40f18', 'getSubscriptionInvoices t058-s1-e8f40f18'], $this->portone->requests);
     }
 
+    public function test_sync_marks_items_portone_no_longer_has_as_removed_and_never_deletes_them(): void
+    {
+        $user = SubscriptionSyncUser::query()->create();
+        $record = $this->record($user, 't058-s1-e8f40f18', ['status' => 'ACTIVE'], [['t058-p1-e8f40f18', 1], ['t058-p2-e8f40f18', 2]]);
+        $kept = SubscriptionItem::query()->where('product_id', 't058-p1-e8f40f18')->sole();
+        $changed = [...$this->t058Active(), 'discounts' => []];
+
+        // A x1 and B x2 become A x1 and B x3 (AC-140).
+        $changed['items'] = [['productId' => 't058-p1-e8f40f18', 'quantity' => 1], ['productId' => 't058-p2-e8f40f18', 'quantity' => 3]];
+        $this->portone->subscriptions['t058-s1-e8f40f18'] = $changed;
+        $synced = $this->sync($record);
+
+        $this->assertSame([SubscriptionUpdated::class], $this->eventClasses());
+        $this->assertSame([[$kept->id, 't058-p1-e8f40f18', 1, false], [$kept->id + 1, 't058-p2-e8f40f18', 2, true], [$kept->id + 2, 't058-p2-e8f40f18', 3, false]], $this->history($synced));
+
+        // B leaves the subscription.
+        $this->events = [];
+        $changed['items'] = [['productId' => 't058-p1-e8f40f18', 'quantity' => 1]];
+        $this->portone->subscriptions['t058-s1-e8f40f18'] = $changed;
+        $synced = $this->sync($record);
+
+        $this->assertSame([SubscriptionUpdated::class], $this->eventClasses());
+        $this->assertSame(3, SubscriptionItem::query()->count());
+        $this->assertSame([['t058-p1-e8f40f18', 1]], $synced->items()->get()->map(fn (SubscriptionItem $item): array => [$item->product_id, $item->quantity])->all());
+        $this->assertSame([false, true, true], array_column($this->history($synced), 3));
+
+        // A second sync with the same items changes nothing.
+        $this->events = [];
+        $this->sync($record);
+        $this->assertSame([], $this->events);
+        $this->assertSame(3, SubscriptionItem::query()->count());
+    }
+
     public function test_an_ended_subscription_maps_end_date_reason_and_end_time_and_dispatches_cancelled_and_ended_once(): void
     {
         $user = SubscriptionSyncUser::query()->create();
@@ -475,6 +508,14 @@ class SubscriptionSyncTest extends TestCase
         $this->sync($record);
         $this->assertSame([SubscriptionStarted::class], $this->eventClasses());
         $this->assertSame($record->id, $this->firstEvent()->subscription->id);
+    }
+
+    /**
+     * @return list<array{0: int, 1: string, 2: int, 3: bool}> key, product, quantity, and whether removed_at is set
+     */
+    private function history(Subscription $record): array
+    {
+        return array_values($record->itemHistory()->get()->map(fn (SubscriptionItem $item): array => [$item->id, $item->product_id, $item->quantity, $item->removed_at !== null])->all());
     }
 
     private function sync(Subscription $record, PaymentEventSource $source = PaymentEventSource::Subscription): Subscription

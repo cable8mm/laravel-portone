@@ -32,7 +32,7 @@
 - **Webhook record**: one per webhook-id. The receiver writes it before any effect and marks it processed or failed afterwards; a processed record turns every later delivery of the same webhook-id into a no-op (RD-43).
 - **Billing key record**: owned by exactly one Billable reference. Lifecycle: PENDING -> ISSUED -> DELETED, PENDING -> FAILED, FAILED -> ISSUED, ISSUED -> DELETED. The billing key value is stored encrypted and leaves CMP-23 only toward CMP-08.
 - **Subscription record**: owned by exactly one Billable reference; mirrors one PortOne subscription identified by portone_subscription_id. PortOne owns its state; the Package overwrites the mirrored fields only by the subscription sync (SF-17, FR-172) and owns only failed_invoice_id, failed_attempts, and next_retry_at (FR-176, FR-177). The registration secret of a pre-registered subscription is stored encrypted and cleared when the record leaves INCOMPLETE (FR-190, FR-172). Status follows FR-173: INCOMPLETE, ACTIVE, PAST_DUE, PAUSED, ENDED, and EXPIRED (set only by the Package after the last retry, FR-177). ENDED and EXPIRED are terminal.
-- **Subscription item record**: one per PortOne subscription item; replaced as a whole by the subscription sync.
+- **Subscription item record**: one per PortOne subscription item. The subscription sync keeps a record that still matches a PortOne item, marks a record that no longer matches as removed (removed_at), and adds a record for a new PortOne item; it never deletes one (FR-144, FR-172).
 - **Subscription sync**: SF-17. Reading one subscription and its invoices from PortOne and recording them. The only reconciliation of subscriptions with PortOne.
 - **Single-payment Billable model**: a Billable model whose EL-069 returns true. Its Payment records are completed under exclusive access of the Billable reference, so that at most one becomes PAID (RD-44). Payment records whose for_subscription is true are exempt (FR-164, RD-52).
 - **Exclusive access**: a period during which no other operation of the Package can read a given Payment record for a decision or write it. Provided by the Payment Ledger, requested by Payment Operations.
@@ -186,7 +186,7 @@ Runs inside the exclusive access of SF-2 or SF-7, after the lookup reported paid
 
 1. Under the per-record lock of the Subscription record, CMP-25 asks CMP-08 for the subscription and its invoices.
 2. CMP-24 maps the PortOne status (FR-173) and names the events of the difference between the stored and the new values (FR-174).
-3. When failed_invoice_id is set, CMP-25 asks CMP-08 for that invoice and, when it is PAID, runs SF-18 step 2 for it before the status is mapped. CMP-32 overwrites the mirrored fields and replaces the Subscription item records; for each PAID invoice whose payment has no PAID Payment record, CMP-25 runs SF-18 step 2 (RD-56).
+3. When failed_invoice_id is set, CMP-25 asks CMP-08 for that invoice and, when it is PAID, runs SF-18 step 2 for it before the status is mapped. CMP-32 overwrites the mirrored fields, marks the current Subscription item records that no longer match a PortOne item as removed, and adds the new ones; for each PAID invoice whose payment has no PAID Payment record, CMP-25 runs SF-18 step 2 (RD-56).
 4. CMP-22 dispatches the subscription events after commit.
 
 ### SF-18 Invoice webhooks (FR-176 to FR-178)
