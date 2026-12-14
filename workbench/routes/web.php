@@ -118,4 +118,24 @@ Route::middleware(TrustLoopbackProxies::class)->group(function () use ($controll
             'error' => $error,
         ]);
     })->name('workbench.billing-key.completed');
+
+    // Lets a live test have the human register a card for a Package pre-registered subscription (EL-103, EL-104).
+    // registrationSecret reaches the browser in the page body, never in a URL (T-059).
+    Route::middleware('auth')->get('/workbench/subscription/{subscription}', function (int $subscription) {
+        $record = auth()->user()->subscriptions()->whereKey($subscription)->first() ?? abort(404);
+
+        return view('workbench::subscription-registration', [
+            'registration' => $record->registrationParameters(),
+            'issueName' => 'Workbench subscription '.$record->id,
+            'redirectUrl' => route('workbench.subscription.completed', ['subscription' => $record->id]),
+            'sdkUrl' => MapBrowserSdkImport::SDK_URL,
+        ]);
+    })->name('workbench.subscription');
+
+    // The redirectUrl of that page for redirect windows; the record itself is completed by webhooks (FLOW-009).
+    Route::middleware('auth')->get('/workbench/subscription/{subscription}/completed', function (Request $request, int $subscription) {
+        auth()->user()->subscriptions()->whereKey($subscription)->exists() || abort(404);
+
+        return response('<main data-workbench-subscription data-result="'.($request->query('code') === null ? 'registered' : 'error').'"></main>');
+    })->name('workbench.subscription.completed');
 });

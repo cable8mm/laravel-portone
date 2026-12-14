@@ -137,6 +137,75 @@ class SubscriptionOperations
     }
 
     /**
+     * 결제수단 등록 전의 PortOne 구독을 만들고 INCOMPLETE 구독 기록을 돌려준다(EL-103, FR-190, SF-19). 결제수단은
+     * Payer가 브라우저 구독 등록 SDK로 등록하며, 그 뒤 웹훅이 기록을 ACTIVE로 만든다(FLOW-009).
+     *
+     * @param  array<array-key, mixed>  $items  상품 ID => 수량, 또는 키 없는 상품 ID(수량 1)
+     * @param  array<array-key, mixed>  $coupons  Coupon 목록
+     *
+     * @throws \InvalidArgumentException 이름이 비었거나, 항목이 없거나, 수량이 1보다 작을 때(요청 없음)
+     * @throws InvalidCouponException 쿠폰의 할인이 없거나, 보관되었거나, 사용 기한이 지났을 때(쓰는 요청 없음)
+     * @throws ConfigurationException API Secret이 설정되지 않았을 때(요청 없음)
+     * @throws PortOneException PortOne이 요청을 거절했을 때(원문 그대로)
+     */
+    public function preRegister(Model $billable, string $name, array $items, array $coupons, ?bool $sendInvoiceEmail): Subscription
+    {
+        $items = $this->items($name, $items);
+        $coupons = $this->coupons($coupons);
+        $this->gateway->assertConfigured();
+
+        foreach ($coupons as $coupon) {
+            $this->assertRedeemable($coupon);
+        }
+
+        $customerId = $this->customers->ensureId($billable);
+        $email = $this->customerEmail($billable);
+        $customer = ['id' => $customerId, 'name' => $this->customerName($billable, $customerId)] + ($email === null ? [] : ['email' => $email]);
+
+        $remote = $this->gateway->preRegisterSubscription(
+            $customer,
+            $items,
+            array_map(static fn (Coupon $coupon): array => $coupon->toPortOne(), $coupons),
+            $sendInvoiceEmail,
+        );
+        $portoneSubscriptionId = $remote['subscription']['id'] ?? null;
+
+        if (! is_string($portoneSubscriptionId) || $portoneSubscriptionId === '') {
+            throw new \UnexpectedValueException('PortOne pre-registered a subscription without an id.');
+        }
+
+        $record = $this->subscriptions->create($billable, $portoneSubscriptionId, $name, $remote['registrationSecret']);
+
+        return $this->sync($record->id, PaymentEventSource::Subscription);
+    }
+
+    /**
+     * 브라우저 구독 등록 SDK에 넘길 값을 요청 없이 돌려준다(EL-104, FR-191).
+     *
+     * @return array{storeId: string, channelKey: string, subscriptionId: string, registrationSecret: string}
+     *
+     * @throws InvalidSubscriptionStatusException EL-103으로 만든 INCOMPLETE 기록이 아닐 때
+     * @throws ConfigurationException store_id나 billing_channel_key가 설정되지 않았을 때
+     */
+    public function registrationParameters(Subscription $subscription): array
+    {
+        $secret = $subscription->status === 'INCOMPLETE' ? $subscription->registration_secret : null;
+
+        if ($secret === null || $secret === '') {
+            throw new InvalidSubscriptionStatusException('Only an INCOMPLETE pre-registered subscription has registration parameters.');
+        }
+
+        $storeId = config('portone.store_id');
+        $channelKey = config('portone.billing_channel_key');
+
+        if (! is_string($storeId) || $storeId === '' || ! is_string($channelKey) || $channelKey === '') {
+            throw new ConfigurationException('PORTONE_STORE_ID and PORTONE_BILLING_CHANNEL_KEY must be set to register a subscription in the browser.');
+        }
+
+        return ['storeId' => $storeId, 'channelKey' => $channelKey, 'subscriptionId' => $subscription->portone_subscription_id, 'registrationSecret' => $secret];
+    }
+
+    /**
      * 현재 기간이 끝날 때 구독을 끝내도록 예약한다(EL-081, FR-181). endDate는 next_billing_at의 Asia/Seoul 날짜다.
      * 이미 예약되어 있으면 아무것도 바꾸지 않고 아무것도 보내지 않는다.
      *

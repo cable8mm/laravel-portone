@@ -40,8 +40,9 @@ class SubscriptionLedger
      * @param  Model  $billable  구독을 소유할 Billable 모델
      * @param  string  $portoneSubscriptionId  PortOne 구독 ID
      * @param  string  $name  구독 이름
+     * @param  string|null  $registrationSecret  preRegisterSubscription의 registrationSecret(암호화해 저장)
      */
-    public function create(Model $billable, string $portoneSubscriptionId, string $name): Subscription
+    public function create(Model $billable, string $portoneSubscriptionId, string $name, #[\SensitiveParameter] ?string $registrationSecret = null): Subscription
     {
         $key = $billable->getKey();
 
@@ -52,6 +53,7 @@ class SubscriptionLedger
             'name' => $name,
             'status' => 'INCOMPLETE',
             'discounts' => [],
+            'registration_secret' => $registrationSecret,
         ]);
     }
 

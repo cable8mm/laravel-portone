@@ -294,6 +294,30 @@ abstract class TestCase extends DuskTestCase
     }
 
     /**
+     * Wait until the Workbench app records the subscription event for the PortOne subscription from a webhook.
+     *
+     * @param  string  $observationDirectory  PORTONE_WEBHOOK_OBSERVATION_DIR of the served app
+     * @param  int  $timeout  seconds to wait
+     * @return array{event: array<string, mixed>}
+     */
+    protected function waitForSubscriptionEvent(string $observationDirectory, string $eventClass, string $portoneSubscriptionId, int $timeout): array
+    {
+        $deadline = time() + $timeout;
+
+        while (time() < $deadline) {
+            foreach ($this->readJsonLines($observationDirectory.'/subscription-events.jsonl') as $event) {
+                if (($event['event'] ?? null) === $eventClass && ($event['portoneSubscriptionId'] ?? null) === $portoneSubscriptionId && ($event['webhookId'] ?? null) !== null) {
+                    return ['event' => $event];
+                }
+            }
+
+            usleep(250_000);
+        }
+
+        throw new \RuntimeException("Timed out waiting for {$eventClass} of {$portoneSubscriptionId}.");
+    }
+
+    /**
      * Wait until the Workbench app records the typed event in the observation directory, and return it with the webhook body.
      *
      * @return array{event: array<string, mixed>, body: string}
