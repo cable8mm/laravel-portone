@@ -97,7 +97,7 @@ class CheckoutStubPublishingTest extends TestCase
         $response->assertSee('<p id="portone-checkout-status" role="status">Idle</p>', false);
         $this->assertLessThan(
             strpos($response->getContent(), '<p id="portone-checkout-status"'),
-            strpos($response->getContent(), '<button id="portone-checkout-button"'),
+            strpos($response->getContent(), 'id="portone-checkout-button"'),
         );
     }
 
@@ -122,7 +122,7 @@ class CheckoutStubPublishingTest extends TestCase
 
             $response->assertOk();
             $response->assertSee('data-state="error"', false);
-            $response->assertSee('type="button" disabled', false);
+            $response->assertSee('data-portone-pay-method="CARD" disabled', false);
             $response->assertSee('Start payment</button>', false);
             $response->assertSee('<p id="portone-checkout-status" role="status">Error</p>', false);
         }

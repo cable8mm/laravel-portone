@@ -2,9 +2,6 @@ import { Head } from "@inertiajs/react";
 import PortOne from "@portone/browser-sdk/v2";
 import { useEffect, useState } from "react";
 
-const PAYMENT_METHOD = "CARD";
-const CURRENCY = "KRW";
-
 type CheckoutState = "initial" | "loading" | "error";
 
 type CheckoutProps = {
@@ -12,6 +9,7 @@ type CheckoutProps = {
   storeId: string | null;
   channelKey: string | null;
   prepareUrl: string;
+  payMethods: string[];
   csrfToken: string;
   missingConfiguration: boolean;
   state: CheckoutState;
@@ -21,6 +19,7 @@ type CheckoutProps = {
 export default function Checkout({
   product,
   prepareUrl,
+  payMethods,
   csrfToken,
   missingConfiguration,
   state: initialState,
@@ -52,7 +51,7 @@ export default function Checkout({
     return () => window.removeEventListener("pageshow", onPageShow);
   }, []);
 
-  const startPayment = async () => {
+  const startPayment = async (payMethod: string) => {
     setState("loading");
     setStatusText("Loading");
 
@@ -65,7 +64,7 @@ export default function Checkout({
           "Content-Type": "application/json",
           "X-CSRF-TOKEN": csrfToken,
         },
-        body: JSON.stringify({ product: product.id }),
+        body: JSON.stringify({ product: product.id, payMethod }),
       });
 
       if (!response.ok) {
@@ -75,11 +74,7 @@ export default function Checkout({
       }
 
       const parameters = await response.json();
-      await PortOne.requestPayment({
-        ...parameters,
-        payMethod: PAYMENT_METHOD,
-        currency: CURRENCY,
-      });
+      await PortOne.requestPayment(parameters);
 
       // The redirect flow leaves this page; reaching here means it did not start.
       fail();
@@ -94,14 +89,20 @@ export default function Checkout({
       <main data-portone-checkout data-state={state}>
         <h1>{product.name}</h1>
         <p>{new Intl.NumberFormat("en-US").format(product.price)} KRW</p>
-        <button
-          id="portone-checkout-button"
-          type="button"
-          disabled={missingConfiguration || state === "loading"}
-          onClick={startPayment}
-        >
-          Start payment
-        </button>
+        {payMethods.map((payMethod, index) => (
+          <button
+            key={payMethod}
+            id={index === 0 ? "portone-checkout-button" : undefined}
+            type="button"
+            data-portone-pay-method={payMethod}
+            disabled={missingConfiguration || state === "loading"}
+            onClick={() => startPayment(payMethod)}
+          >
+            {payMethods.length > 1
+              ? `Start payment (${payMethod})`
+              : "Start payment"}
+          </button>
+        ))}
         <p id="portone-checkout-status" role="status">
           {statusText}
         </p>

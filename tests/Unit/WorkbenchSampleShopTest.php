@@ -125,6 +125,7 @@ class WorkbenchSampleShopTest extends TestCase
         $this->actingAs($user)
             ->postJson(route('portone.checkout.prepare'), [
                 'product' => $product->id,
+                'payMethod' => 'CARD',
                 'amount' => 1,
                 'orderName' => 'Untrusted request value',
             ])
@@ -162,7 +163,7 @@ class WorkbenchSampleShopTest extends TestCase
         $this->includeSampleCheckoutRoutes();
 
         $this->actingAs(UserFactory::new()->create())
-            ->postJson(route('portone.checkout.prepare'), ['product' => 999])
+            ->postJson(route('portone.checkout.prepare'), ['product' => 999, 'payMethod' => 'CARD'])
             ->assertNotFound();
 
         $this->assertSame(0, Payment::query()->count());

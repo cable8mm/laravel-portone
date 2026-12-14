@@ -43,6 +43,7 @@ const props: ComponentProps<typeof BillingKey> = {
   storeId: "store-123",
   channelKey: "billing-channel-789",
   prepareUrl: "/portone/billing-key/prepare",
+  payMethods: ["CARD"],
   billingKeyUrl: "/portone/billing-key",
   csrfToken: "csrf-token",
   missingConfiguration: false,
@@ -93,6 +94,26 @@ describe("published React billing-key page", () => {
     ).toBeTruthy();
   });
 
+  it("shows one button per pay method and prepares the clicked one", async () => {
+    const fetch = vi.fn().mockResolvedValueOnce(response(parameters));
+    vi.stubGlobal("fetch", fetch);
+    requestIssueBillingKey.mockImplementation(() => new Promise(() => {}));
+    render(
+      <BillingKey {...props} payMethods={["CARD", "EASY_PAY:KAKAOPAY"]} />,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Register (EASY_PAY:KAKAOPAY)" }),
+    );
+
+    await waitFor(() =>
+      expect(requestIssueBillingKey).toHaveBeenCalledTimes(1),
+    );
+    expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({
+      payMethod: "EASY_PAY:KAKAOPAY",
+    });
+  });
+
   it("disables the button in the Error state when configuration is missing", () => {
     const fetch = vi.fn();
     vi.stubGlobal("fetch", fetch);
@@ -137,7 +158,7 @@ describe("published React billing-key page", () => {
         "Content-Type": "application/json",
         "X-CSRF-TOKEN": "csrf-token",
       },
-      body: JSON.stringify({}),
+      body: JSON.stringify({ payMethod: "CARD" }),
     });
     // The redirect flow leaves the page; still being here means it did not start.
     await waitFor(() => expect(root.dataset.state).toBe("error"));

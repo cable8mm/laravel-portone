@@ -28,8 +28,8 @@ class PortOneCheckoutController
     /** The name shown for a card registration; replace it with your own. */
     private const BILLING_KEY_ISSUE_NAME = 'Card registration';
 
-    /** The billing-key method sent to the browser SDK. */
-    private const BILLING_KEY_METHOD = 'CARD';
+    /** The currency of browser payments (Korean won). */
+    private const CURRENCY = 'KRW';
 
     /** The session flash key of the billing-key result. */
     private const BILLING_KEY_ISSUED = 'portone.billing_key_issued';
@@ -46,6 +46,7 @@ class PortOneCheckoutController
             'storeId' => $storeId,
             'channelKey' => $channelKey,
             'prepareUrl' => route('portone.checkout.prepare'),
+            'payMethods' => $this->payMethods(),
             'csrfToken' => csrf_token(),
             'missingConfiguration' => $missingConfiguration,
             'state' => $missingConfiguration ? 'error' : 'initial',
@@ -55,6 +56,13 @@ class PortOneCheckoutController
 
     public function prepare(Request $request): JsonResponse
     {
+        $method = $this->paymentMethod($request);
+
+        if ($method === null) {
+            return response()->json(['error' => 'Unknown payment method.'], 422);
+        }
+
+        [$payMethod, $easyPay] = $method;
         $product = $this->product($request);
         $payment = auth()->user()->preparePayment($product->price, $product->name);
         $checkout = $payment->checkoutParameters();
@@ -67,7 +75,10 @@ class PortOneCheckoutController
             totalAmount: $checkout['totalAmount'],
             redirectUrl: route('portone.checkout.completed', ['paymentId' => $payment->payment_id]),
             customerId: $checkout['customerId'],
+            payMethod: $payMethod,
+            currency: self::CURRENCY,
             forceRedirect: true,
+            easyPay: $easyPay,
             customerName: auth()->user()->name,
         );
 
@@ -150,6 +161,7 @@ class PortOneCheckoutController
             'storeId' => $storeId,
             'channelKey' => $channelKey,
             'prepareUrl' => route('portone.billing-key.prepare'),
+            'payMethods' => $this->payMethods(),
             'billingKeyUrl' => route('portone.billing-key'),
             'csrfToken' => csrf_token(),
             'missingConfiguration' => $missingConfiguration,
@@ -158,20 +170,28 @@ class PortOneCheckoutController
         ]);
     }
 
-    public function prepareBillingKey(): JsonResponse
+    public function prepareBillingKey(Request $request): JsonResponse
     {
+        $method = $this->paymentMethod($request);
+
+        if ($method === null) {
+            return response()->json(['error' => 'Unknown payment method.'], 422);
+        }
+
+        [$payMethod, $easyPay] = $method;
         $billingKey = auth()->user()->prepareBillingKey(self::BILLING_KEY_ISSUE_NAME);
         $issue = $billingKey->issueParameters();
 
         $browser = new BrowserBillingKeyRequest(
             storeId: (string) config('portone.store_id'),
             channelKey: (string) config('portone.billing_channel_key'),
-            billingKeyMethod: self::BILLING_KEY_METHOD,
+            billingKeyMethod: $payMethod,
             issueId: $issue['issueId'],
             issueName: $issue['issueName'],
             redirectUrl: route('portone.billing-key.completed', ['issueId' => $billingKey->issue_id]),
             customerId: $issue['customerId'],
             forceRedirect: true,
+            easyPay: $easyPay,
         );
 
         return response()->json($browser->toArray());
@@ -225,6 +245,7 @@ class PortOneCheckoutController
             'storeId' => null,
             'channelKey' => null,
             'prepareUrl' => route('portone.billing-key.prepare'),
+            'payMethods' => $this->payMethods(),
             'billingKeyUrl' => route('portone.billing-key'),
             'csrfToken' => csrf_token(),
             'missingConfiguration' => false,
@@ -232,6 +253,44 @@ class PortOneCheckoutController
             'statusText' => $issued ? 'Issued' : 'Failed',
             'issueId' => $issueId,
         ]);
+    }
+
+    /**
+     * The payment methods the pages offer (portone.pay_methods).
+     *
+     * @return list<string>
+     */
+    private function payMethods(): array
+    {
+        return array_values((array) config('portone.pay_methods'));
+    }
+
+    /**
+     * The browser SDK method and easy-payment values of the pay_methods entry the request names,
+     * or null when the request names no configured entry.
+     *
+     * @return array{string, array<string, mixed>|null}|null
+     */
+    private function paymentMethod(Request $request): ?array
+    {
+        $entry = $request->input('payMethod');
+
+        if (! is_string($entry) || ! in_array($entry, $this->payMethods(), true)) {
+            return null;
+        }
+
+        [$method, $provider] = explode(':', $entry, 2) + [1 => null];
+
+        if ($method !== 'EASY_PAY') {
+            return [$method, null];
+        }
+
+        $easyPay = array_filter([
+            'easyPayProvider' => $provider,
+            'availablePayMethods' => array_values((array) config('portone.easy_pay_available_pay_methods')),
+        ]);
+
+        return [$method, $easyPay === [] ? null : $easyPay];
     }
 
     /**

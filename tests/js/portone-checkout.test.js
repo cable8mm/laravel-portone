@@ -16,6 +16,8 @@ const parameters = {
   totalAmount: 10000,
   redirectUrl: "http://localhost/portone/checkout/completed/payment-123",
   customer: { customerId: "customer-123" },
+  payMethod: "CARD",
+  currency: "KRW",
   forceRedirect: true,
 };
 
@@ -36,7 +38,8 @@ async function renderCheckout() {
 			data-csrf-token="csrf-token"
 			data-state="initial"
 		>
-			<button id="portone-checkout-button" type="button">Start payment</button>
+			<button id="portone-checkout-button" type="button" data-portone-pay-method="CARD">Start payment</button>
+			<button type="button" data-portone-pay-method="EASY_PAY:KAKAOPAY">Start payment (EASY_PAY:KAKAOPAY)</button>
 			<p id="portone-checkout-status" role="status">Idle</p>
 		</main>`;
 
@@ -58,7 +61,7 @@ afterEach(() => {
 });
 
 describe("published checkout script", () => {
-  it("prepares the product and requests payment with the prepare values plus the constants", async () => {
+  it("prepares the product and requests payment with the prepare values unchanged", async () => {
     const fetch = vi.fn().mockResolvedValueOnce(response(parameters));
     vi.stubGlobal("fetch", fetch);
     const location = { assign: vi.fn() };
@@ -73,11 +76,7 @@ describe("published checkout script", () => {
     expect(status.textContent).toBe("Loading");
     await vi.waitFor(() => expect(requestPayment).toHaveBeenCalledTimes(1));
 
-    expect(requestPayment).toHaveBeenCalledWith({
-      ...parameters,
-      payMethod: "CARD",
-      currency: "KRW",
-    });
+    expect(requestPayment).toHaveBeenCalledWith(parameters);
     expect(fetch).toHaveBeenNthCalledWith(1, "/portone/checkout/prepare", {
       method: "POST",
       headers: {
@@ -85,7 +84,7 @@ describe("published checkout script", () => {
         "Content-Type": "application/json",
         "X-CSRF-TOKEN": "csrf-token",
       },
-      body: JSON.stringify({ product: "1" }),
+      body: JSON.stringify({ product: "1", payMethod: "CARD" }),
     });
     // The redirect flow leaves the page; the script never requests complete or navigates.
     await vi.waitFor(() => expect(root.dataset.state).toBe("error"));
@@ -158,6 +157,33 @@ describe("published checkout script", () => {
     expect(root.dataset.state).toBe("error");
     expect(button.disabled).toBe(false);
     expect(status.textContent).toBe("Error");
+  });
+
+  it("prepares the pay method of the clicked button and disables every button", async () => {
+    const easyPay = {
+      ...parameters,
+      payMethod: "EASY_PAY",
+      easyPay: { easyPayProvider: "KAKAOPAY" },
+    };
+    const fetch = vi.fn().mockResolvedValueOnce(response(easyPay));
+    vi.stubGlobal("fetch", fetch);
+    requestPayment.mockImplementation(() => new Promise(() => {}));
+    const { button } = await renderCheckout();
+    const other = document.querySelector(
+      '[data-portone-pay-method="EASY_PAY:KAKAOPAY"]',
+    );
+
+    other.click();
+
+    expect(button.disabled).toBe(true);
+    expect(other.disabled).toBe(true);
+    await vi.waitFor(() =>
+      expect(requestPayment).toHaveBeenCalledWith(easyPay),
+    );
+    expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({
+      product: "1",
+      payMethod: "EASY_PAY:KAKAOPAY",
+    });
   });
 
   it("ignores back navigation while not loading", async () => {

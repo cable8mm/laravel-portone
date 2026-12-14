@@ -8,6 +8,7 @@ type BillingKeyProps = {
   storeId: string | null;
   channelKey: string | null;
   prepareUrl: string;
+  payMethods: string[];
   billingKeyUrl: string;
   csrfToken: string;
   missingConfiguration: boolean;
@@ -18,6 +19,7 @@ type BillingKeyProps = {
 
 export default function BillingKey({
   prepareUrl,
+  payMethods,
   billingKeyUrl,
   csrfToken,
   missingConfiguration,
@@ -51,7 +53,7 @@ export default function BillingKey({
     return () => window.removeEventListener("pageshow", onPageShow);
   }, []);
 
-  const registerCard = async () => {
+  const register = async (payMethod: string) => {
     setState("loading");
     setStatusText("Loading");
 
@@ -64,7 +66,7 @@ export default function BillingKey({
           "Content-Type": "application/json",
           "X-CSRF-TOKEN": csrfToken,
         },
-        body: JSON.stringify({}),
+        body: JSON.stringify({ payMethod }),
       });
 
       if (!response.ok) {
@@ -99,14 +101,20 @@ export default function BillingKey({
           </>
         ) : (
           <>
-            <button
-              id="portone-billing-key-button"
-              type="button"
-              disabled={missingConfiguration || state === "loading"}
-              onClick={registerCard}
-            >
-              Register card
-            </button>
+            {payMethods.map((payMethod, index) => (
+              <button
+                key={payMethod}
+                id={index === 0 ? "portone-billing-key-button" : undefined}
+                type="button"
+                data-portone-pay-method={payMethod}
+                disabled={missingConfiguration || state === "loading"}
+                onClick={() => register(payMethod)}
+              >
+                {payMethod === "CARD"
+                  ? "Register card"
+                  : `Register (${payMethod})`}
+              </button>
+            ))}
             <p id="portone-billing-key-status" role="status">
               {statusText}
             </p>

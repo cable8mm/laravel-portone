@@ -139,7 +139,7 @@ class ReactCheckoutStubTest extends TestCase
         $billable = $this->billable(101);
         $this->actingAs($billable);
 
-        $response = $this->postJson(route('portone.checkout.prepare'), ['product' => 1, 'amount' => 1]);
+        $response = $this->postJson(route('portone.checkout.prepare'), ['product' => 1, 'payMethod' => 'CARD', 'amount' => 1]);
 
         $payment = Payment::query()->sole();
         $response->assertOk()->assertExactJson([
@@ -150,9 +150,36 @@ class ReactCheckoutStubTest extends TestCase
             'totalAmount' => 10000,
             'redirectUrl' => route('portone.checkout.completed', ['paymentId' => $payment->payment_id]),
             'customer' => ['customerId' => $billable->portOneId(), 'fullName' => '홍길동'],
+            'payMethod' => 'CARD',
+            'currency' => 'KRW',
             'forceRedirect' => true,
         ]);
         $this->assertSame('PENDING', $payment->status);
+    }
+
+    public function test_the_pages_receive_the_pay_methods_and_prepare_rejects_other_values(): void
+    {
+        $this->migratePackageTables();
+        $this->publishAndIncludeRoutes();
+        config(['portone.pay_methods' => ['CARD', 'EASY_PAY:KAKAOPAY']]);
+        $this->actingAs($this->billable(101));
+
+        foreach (['portone.checkout', 'portone.billing-key'] as $page) {
+            $this->inertia(route($page))->assertJsonPath('props.payMethods', ['CARD', 'EASY_PAY:KAKAOPAY']);
+        }
+
+        foreach (['portone.checkout.prepare', 'portone.billing-key.prepare'] as $prepare) {
+            $this->postJson(route($prepare), ['product' => 1, 'payMethod' => 'EASY_PAY:NAVERPAY'])
+                ->assertStatus(422)
+                ->assertJsonStructure(['error']);
+        }
+
+        $this->assertSame([0, 0], [Payment::query()->count(), BillingKey::query()->count()]);
+
+        $this->postJson(route('portone.checkout.prepare'), ['product' => 1, 'payMethod' => 'EASY_PAY:KAKAOPAY'])
+            ->assertOk()
+            ->assertJsonPath('payMethod', 'EASY_PAY')
+            ->assertJsonPath('easyPay', ['easyPayProvider' => 'KAKAOPAY']);
     }
 
     public function test_completed_completes_a_pending_payment_and_renders_the_paid_page(): void
@@ -295,7 +322,7 @@ class ReactCheckoutStubTest extends TestCase
         $billable = $this->billable(101);
         $this->actingAs($billable);
 
-        $response = $this->postJson(route('portone.billing-key.prepare'), ['issueName' => 'Untrusted', 'customerId' => 'other']);
+        $response = $this->postJson(route('portone.billing-key.prepare'), ['payMethod' => 'CARD', 'issueName' => 'Untrusted', 'customerId' => 'other']);
 
         $record = BillingKey::query()->sole();
         $response->assertOk()->assertExactJson([

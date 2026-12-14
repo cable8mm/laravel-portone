@@ -1,9 +1,9 @@
 {
-	"recordedAt": "2026-11-17T17:33:27+00:00",
+	"recordedAt": "2026-12-14T13:16:37+00:00",
 	"publishedStubs": "portone-stubs-react",
 	"scenarios": {
 		"completedPayment": {
-			"paymentId": "ae3d84d4-04c5-443a-950d-7616920a6d1f",
+			"paymentId": "4db2a3a4-022e-416f-ad6b-fd9f5ca278cc",
 			"totalAmount": 10000,
 			"paymentStatus": "PAID",
 			"completedPage": "portone/completed (Inertia)",
