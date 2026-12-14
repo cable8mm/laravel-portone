@@ -22,21 +22,21 @@ Laravel Cashier 스타일의 인터페이스로 어떤 Eloquent 모델에도 결
 - 전액 / 부분 환불 (`PARTIALLY_CANCELLED` / `CANCELLED`), 콘솔 환불은 취소 웹훅·`syncByPaymentId()`로 레코드에 반영
 - 모델별 결제 내역 조회, PortOne 영수증 URL 저장 (`receipt_url`)
 - 빌링키 발급·확인·삭제와 빌링키로 바로 결제 (`prepareBillingKey()`·`completeBillingKey()`·`chargeBillingKey()`·`deleteBillingKey()`), 빌링키는 암호화해 저장
-- 빌링키로 기간마다 결제하는 구독 (`subscribe()`), 갱신 실패 재시도·만료, 기간 끝 해지 예약·취소, 결제 카드 변경, 구독 이벤트 (`portone:charge-subscriptions`, v0.8.0)
+- PortOne 구독 (`subscribe()`·`preRegister()`): 상품·수량 변경, 할인(쿠폰), 일시정지·해지·재개, 결제 카드 변경, 실패한 청구서 재시도·만료, 구독 이벤트, 상품·할인·청구서 이메일 템플릿 관리 (`SubscriptionCatalog`, v0.9.0)
 - 포트원 웹훅을 Laravel 이벤트로 수신 (`WebhookReceived`), 받은 웹훅을 `portone_webhooks`에 기록하고 같은 `webhook-id`는 한 번만 처리
 - 결제 상태가 바뀔 때마다 무엇이 바꿨든 한 번만 발송되는 결제 이벤트 (`PaymentCompleted`·`PaymentPartiallyRefunded`·`PaymentRefunded`·`PaymentAmountMismatched`·`PaymentDuplicated`·`PaymentExpired`), 빌링키 이벤트 (`BillingKeyIssued`·`BillingKeyDeleted`)
 - 버려진 결제 대기 건을 PortOne에 확인해 만료(`EXPIRED`)하고 결과를 이벤트로 알림, 보관 기간 뒤 정리
 - 테스트용 가짜 게이트웨이(`FakePaymentGateway`)와 서명된 웹훅 도우미, 로컬 웹훅 재전송 명령(`portone:webhook-replay`)
 - 수정 가능한 체크아웃·빌링키 등록 출발 파일(뷰·스크립트·컨트롤러·라우트) 발행 (빌링키 등록 화면은 v0.8.0)
 - Laravel React 스타터 킷용 Inertia React 체크아웃·빌링키 등록 출발 파일(TSX 페이지·컨트롤러·라우트) 발행 (`portone-stubs-react`, v0.7.2, 빌링키 등록 페이지는 v0.8.0)
-- 출발 파일은 v0.9.0 전까지 카드(`CARD`) 결제·카드 등록만 제공합니다. 간편결제(`EASY_PAY`)는 v0.9.0에서 추가될 예정입니다
+- 출발 파일은 v0.10.0 전까지 카드(`CARD`) 결제·카드 등록만 제공합니다. 간편결제(`EASY_PAY`)는 v0.10.0에서 추가될 예정입니다
 
 ## 요구 사항
 
 - PHP `^8.2`
 - Laravel 컴포넌트(`illuminate/*`) `^12.0 || ^13.0`
-- `cable8mm/portone-php: ^0.8.0` (모든 PortOne API 호출은 이 클라이언트를 통합니다)
-- 구독: 원자적 잠금(`Cache::lock`)을 지원하는 기본 캐시 저장소와 큐 워커·스케줄러([구독](#구독))
+- `cable8mm/portone-php: ^0.12.0` (모든 PortOne API 호출은 이 클라이언트를 통합니다)
+- 구독: 웹훅 버전 `2024-04-25`, 원자적 잠금(`Cache::lock`)을 지원하는 기본 캐시 저장소, 큐 워커·스케줄러([구독](#구독))
 - 프론트엔드 결제창: 애플리케이션에서 `@portone/browser-sdk` 설치 필요 (패키지가 대신 설치하지 않습니다)
 
 ## 설치
@@ -69,21 +69,21 @@ PORTONE_DUPLICATE_CANCEL_REASON=
 PORTONE_SUBSCRIPTION_RETRY_AFTER=
 ```
 
-| 변수                                    | 설명                                                                                                     | 기본값                               |
-| --------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| `PORTONE_API_SECRET`                    | 포트원 API Secret (결제 조회·취소용)                                                                     | 없음 (필수)                          |
-| `PORTONE_WEBHOOK_SECRET`                | 포트원 웹훅 Secret (웹훅 검증용)                                                                         | 없음 (필수)                          |
-| `PORTONE_BASE_URL`                      | PortOne API 주소 재정의 (비우면 PortOne 기본값 사용)                                                     | 없음                                 |
-| `PORTONE_WEBHOOK_PATH`                  | 웹훅 수신 경로                                                                                           | `portone/webhook`                    |
-| `PORTONE_STORE_ID`                      | 포트원 상점 ID (브라우저 결제창용)                                                                       | 없음 (필수)                          |
-| `PORTONE_CHANNEL_KEY`                   | 포트원 채널 키 (브라우저 결제창용)                                                                       | 없음 (필수)                          |
-| `PORTONE_BILLING_CHANNEL_KEY`           | 빌링키 발급이 가능한 포트원 채널 키 (빌링키 등록 스텁용)                                                 | 없음 (빌링키 등록 스텁을 쓸 때 필수) |
-| `PORTONE_PENDING_EXPIRE_AFTER`          | 이 시간(분)보다 오래된 `PENDING` 결제를 만료 검사                                                        | `1440` (24시간)                      |
-| `PORTONE_EXPIRED_RETENTION_DAYS`        | `EXPIRED` 결제를 지우기 전까지 보관할 일수                                                               | `90`                                 |
-| `PORTONE_WEBHOOK_RETENTION_DAYS`        | 처리된 웹훅 기록을 지우기 전까지 보관할 일수                                                             | `90`                                 |
-| `PORTONE_AMOUNT_MISMATCH_CANCEL_REASON` | 금액 불일치 자동 취소 때 PortOne에 보낼 취소 사유                                                        | `결제 금액 불일치로 자동 취소`       |
-| `PORTONE_DUPLICATE_CANCEL_REASON`       | 중복 결제 자동 취소 때 PortOne에 보낼 취소 사유                                                          | `중복 결제로 자동 취소`              |
-| `PORTONE_SUBSCRIPTION_RETRY_AFTER`      | 실패한 구독 갱신을 다시 결제하기까지 기다릴 일수, 재시도마다 쉼표로 구분 (마지막 재시도도 실패하면 만료) | `1,3,5`                              |
+| 변수                                    | 설명                                                                                                       | 기본값                         |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `PORTONE_API_SECRET`                    | 포트원 API Secret (결제 조회·취소용)                                                                       | 없음 (필수)                    |
+| `PORTONE_WEBHOOK_SECRET`                | 포트원 웹훅 Secret (웹훅 검증용)                                                                           | 없음 (필수)                    |
+| `PORTONE_BASE_URL`                      | PortOne API 주소 재정의 (비우면 PortOne 기본값 사용)                                                       | 없음                           |
+| `PORTONE_WEBHOOK_PATH`                  | 웹훅 수신 경로                                                                                             | `portone/webhook`              |
+| `PORTONE_STORE_ID`                      | 포트원 상점 ID (브라우저 결제창용)                                                                         | 없음 (필수)                    |
+| `PORTONE_CHANNEL_KEY`                   | 포트원 채널 키 (브라우저 결제창용)                                                                         | 없음 (필수)                    |
+| `PORTONE_BILLING_CHANNEL_KEY`           | 빌링키 발급이 가능한 포트원 채널 키 (빌링키 등록 스텁, 구독 사전 등록용)                                   | 없음 (위 기능을 쓸 때 필수)    |
+| `PORTONE_PENDING_EXPIRE_AFTER`          | 이 시간(분)보다 오래된 `PENDING` 결제를 만료 검사                                                          | `1440` (24시간)                |
+| `PORTONE_EXPIRED_RETENTION_DAYS`        | `EXPIRED` 결제를 지우기 전까지 보관할 일수                                                                 | `90`                           |
+| `PORTONE_WEBHOOK_RETENTION_DAYS`        | 처리된 웹훅 기록을 지우기 전까지 보관할 일수                                                               | `90`                           |
+| `PORTONE_AMOUNT_MISMATCH_CANCEL_REASON` | 금액 불일치 자동 취소 때 PortOne에 보낼 취소 사유                                                          | `결제 금액 불일치로 자동 취소` |
+| `PORTONE_DUPLICATE_CANCEL_REASON`       | 중복 결제 자동 취소 때 PortOne에 보낼 취소 사유                                                            | `중복 결제로 자동 취소`        |
+| `PORTONE_SUBSCRIPTION_RETRY_AFTER`      | 실패한 구독 청구서를 다시 결제하기까지 기다릴 일수, 재시도마다 쉼표로 구분 (마지막 재시도도 실패하면 만료) | `1,3,5`                        |
 
 ### 2. 설정 / 마이그레이션 발행
 
@@ -97,17 +97,69 @@ php artisan migrate
 
 생성되는 테이블:
 
-- `portone_customers`: Billable 모델별 `customer_id` 1건 저장
-- `portone_payments`: 결제 기록 (`payment_id` 전역 유니크, 영수증 URL `receipt_url`, 빌링키 결제면 `billing_key_id`, 구독 기간 결제면 `subscription_id`·`for_subscription`)
+- `portone_customers`: Billable 모델별 `customer_id` 1건 저장 (구독이 결제하는 빌링키 `subscription_billing_key_id`)
+- `portone_payments`: 결제 기록 (`payment_id` 전역 유니크, 영수증 URL `receipt_url`, 빌링키 결제면 `billing_key_id`, 구독 청구서 결제면 `subscription_id`·`for_subscription`)
 - `portone_webhooks`: 받은 웹훅 기록 (`webhook_id` 유니크, [웹훅 기록](#웹훅-기록))
 - `portone_billing_keys`: 빌링키 발급 기록 (`issue_id` 유니크, [빌링키 결제](#빌링키-결제))
-- `portone_subscriptions`: 구독 기록 ([구독](#구독))
+- `portone_subscriptions`·`portone_subscription_items`: PortOne 구독과 구독 항목의 기록 ([구독](#구독))
 
 이미 설치한 앱을 새 버전으로 올릴 때는 [업그레이드](#업그레이드)를 보세요.
 
 ## 업그레이드
 
+### v0.8.x에서 v0.9.0으로
+
+v0.9.0에는 **호환성이 깨지는 변경**이 있습니다. 패키지가 직접 결제하던 구독(`portone:charge-subscriptions`)이 **PortOne V2 구독**으로
+바뀌었습니다. 결제 일정과 청구서는 PortOne이 관리하고, 패키지는 웹훅과 조회로 그 상태를 기록합니다([구독](#구독)).
+
+> **기존 구독 데이터는 옮기지 않습니다.** 마이그레이션이 `portone_subscriptions` 테이블을 **삭제하고 새로 만들며**, 결제 레코드의
+> `subscription_id`를 `null`로 비웁니다(`for_subscription`과 결제 내용은 그대로). v0.8.0의 구독을 쓰고 있다면 올리기 전에 필요한 데이터를
+> 백업하고, PortOne 구독으로 다시 시작시키세요.
+
+구독을 쓰지 않아도 1·2번은 해야 합니다.
+
+1. **의존성:** `cable8mm/portone-php`가 `^0.8.0`에서 `^0.12.0`으로 올라갔습니다. `composer update cable8mm/laravel-portone cable8mm/portone-php`로 함께 올리세요.
+   앱이 `cable8mm/portone-php`를 직접 `^0.8`로 고정했다면 `^0.12.0`으로 바꿔야 설치됩니다.
+2. **마이그레이션 실행:** `recreate_portone_subscriptions_table`이 구독 테이블을 다시 만들고, `portone_subscription_items` 테이블과
+   `portone_customers.subscription_billing_key_id`를 더합니다. `deleteBillingKey()`가 이 컬럼을 읽으므로 실행하지 않으면 SQL 오류가 납니다.
+
+   ```bash
+   php artisan vendor:publish --tag=portone-migrations
+   php artisan migrate
+   ```
+
+3. **웹훅 버전 `2024-04-25`:** PortOne은 구독·청구서·고객 웹훅을 이 버전의 웹훅 URL에만 보냅니다. 콘솔의 웹훅 설정을 확인하세요([PortOne 준비](#portone-준비)).
+4. **스케줄 교체:** `portone:charge-subscriptions`는 없어졌습니다. 스케줄에서 지우고 `portone:retry-subscriptions`와
+   `portone:sync-subscriptions`를 등록하세요([재시도와 동기화 스케줄](#재시도와-동기화-스케줄)).
+5. **삭제·이름 변경:** 아래를 쓰는 코드를 옮기세요.
+
+   | v0.8.0                                                                       | v0.9.0                                                                                       |
+   | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+   | `subscribe($issueId, $name, $amount, $orderName, $interval)`                 | `subscribe($issueId, $name, $items, $coupons, $sendInvoiceEmail)` (금액·주기는 PortOne 상품) |
+   | `portone:charge-subscriptions`                                               | 삭제. PortOne이 결제합니다. `portone:retry-subscriptions`·`portone:sync-subscriptions`       |
+   | `Jobs\ChargeSubscription`                                                    | 삭제. 재시도는 `Jobs\RetrySubscription`                                                      |
+   | `Subscription::billingKey()` 관계, `billing_key_id`                          | 삭제. 빌링키는 구독이 아니라 고객(Billable 모델) 단위입니다                                  |
+   | 컬럼 `amount`, `order_name`                                                  | 삭제. 금액은 PortOne 상품·할인이 정하고 청구서 결제 레코드에 남습니다                        |
+   | 컬럼 `interval` (`1m` 형식)                                                  | 이름은 같고 PortOne 주기 `<count> <unit>` (예: `1 MONTH`)                                    |
+   | 컬럼 `cancel_at_period_end`                                                  | `ends_at` (값이 있으면 해지 예약)                                                            |
+   | 컬럼 `current_period_start`·`current_period_end`·`next_charge_at`            | `last_billed_at`·`next_billing_at`, 재시도 시각은 `next_retry_at`                            |
+   | `SubscriptionRenewalFailed::$nextChargeAt`                                   | `$nextRetryAt`                                                                               |
+   | `PaymentOperations::chargeBillingKey()`의 `subscriptionId`·`forSubscription` | 삭제                                                                                         |
+   | `PaymentOperations::completeSubscriptionPeriod()`·`linkSubscription()`       | 삭제                                                                                         |
+
+6. **동작이 바뀐 것:**
+   - `cancel()`: `PAST_DUE` 구독도 바로 끝나지 않고 다음 결제일에 끝납니다. 바로 끝내려면 `cancelNow()`를 부르세요.
+   - `changeBillingKey()`: 그 구독만이 아니라 **그 Billable 모델의 모든 구독**이 다음 결제부터 새 빌링키로 결제됩니다.
+   - `deleteBillingKey()`: 구독이 결제하는 빌링키는, 그 모델에 `INCOMPLETE`·`ACTIVE`·`PAST_DUE`·`PAUSED` 구독이 있으면 거절합니다.
+   - 구독 결제의 결제 이벤트 `source`가 `charge`에서 `webhook` 또는 `subscription`으로 바뀌었습니다([결제 이벤트](#결제-이벤트)).
+   - 구독 상태에 `INCOMPLETE`·`PAUSED`가 늘었습니다. `status`로 분기하던 코드는 두 상태를 처리하세요.
+7. **`Billable`에 새 메서드:** `preRegister()`, `portoneCustomerName()`, `portoneCustomerEmail()`이 추가되었습니다. 모델에 같은 이름의 메서드가
+   있으면 모델 쪽이 우선합니다. 뒤의 두 메서드는 일부러 재정의할 수 있습니다.
+8. **브라우저 SDK:** 구독 사전 등록을 쓰면 `@portone/browser-sdk` `0.1.14` 이상이 필요합니다.
+
 ### v0.7.x에서 v0.8.0으로
+
+> v0.9.0으로 바로 올린다면 4번(`portone:charge-subscriptions` 스케줄)은 건너뛰고 [v0.8.x에서 v0.9.0으로](#v08x에서-v090으로)를 따르세요.
 
 v0.8.0은 구독과 빌링키 등록 스텁을 더합니다. 기존 공개 API는 지워지거나 바뀌지 않았지만, **마이그레이션은 반드시 실행**해야 합니다.
 자세한 내용은 [버전별 동작 변경](#버전별-동작-변경)의 v0.8.0 항목에 있습니다.
@@ -240,6 +292,7 @@ Laravel은 발행할 때 파일명 앞 날짜를 발행 시각으로 바꾸므�
 | v0.8.0 | `create_portone_subscriptions_table`             | 구독 기록 테이블 `portone_subscriptions` 추가                                                  |
 | v0.8.0 | `add_subscription_to_portone_payments_table`     | `subscription_id` 컬럼(`portone_subscriptions` 외래키) 추가                                    |
 | v0.8.0 | `add_for_subscription_to_portone_payments_table` | `for_subscription` 컬럼(기본값 `false`) 추가                                                   |
+| v0.9.0 | `recreate_portone_subscriptions_table`           | 구독 테이블 재생성(데이터 이전 없음), 구독 항목 테이블·고객의 구독 빌링키 컬럼 추가            |
 
 ### 버전별로 추가된 설정 키
 
@@ -269,6 +322,9 @@ Laravel은 발행할 때 파일명 앞 날짜를 발행 시각으로 바꾸므�
 
 앱 코드에 영향이 있을 수 있는 변경입니다.
 
+- **v0.9.0**
+  - **구독이 PortOne 구독으로 바뀜(호환성 깨짐):** [v0.8.x에서 v0.9.0으로](#v08x에서-v090으로)를 보세요.
+  - 의존성: `cable8mm/portone-php` `^0.12.0`.
 - **v0.8.0**
   - **구독:** 새 공개 API `Billable::subscribe()`·`subscriptions()`, 구독 기록 모델 `Models\Subscription`(`cancel()`·`resume()`·`changeBillingKey()`),
     새 명령 `portone:charge-subscriptions`와 큐 잡 `Jobs\ChargeSubscription`, 새 이벤트 `SubscriptionStarted`·`SubscriptionRenewed`·`SubscriptionRenewalFailed`·
@@ -281,7 +337,7 @@ Laravel은 발행할 때 파일명 앞 날짜를 발행 시각으로 바꾸므�
     PortOne 콘솔 등에서 지운 빌링키의 `BillingKey.Deleted` 웹훅은 그대로 기록을 `DELETED`로 바꿉니다.
   - **빌링키 등록 스텁:** `portone-stubs`가 `billing-key.blade.php`·`portone-billing-key.js`를, `portone-stubs-react`가 `billing-key.tsx`를 더 발행하고,
     두 스텁의 컨트롤러·라우트에 빌링키 등록 액션·라우트 3개가 생겼습니다. 새 설정 키 `billing_channel_key`([빌링키 등록 화면](#빌링키-등록-화면-스텁)).
-  - 출발 파일은 카드 결제·카드 등록만 제공합니다. 간편결제는 v0.9.0에서 추가될 예정입니다.
+  - 출발 파일은 카드 결제·카드 등록만 제공합니다. 간편결제는 v0.10.0에서 추가될 예정입니다.
 - **v0.7.4**
   - 체크아웃 스텁이 로그인 사용자의 `name`을 `customer.fullName`으로 보냅니다. 의존성: `cable8mm/portone-php` `^0.8.0`.
 - **v0.7.0**
@@ -425,7 +481,7 @@ php artisan vendor:publish --tag=portone-stubs-react
 - 주문서와 빌링키 등록 페이지는 `prepare` 라우트(JSON 응답)에 Inertia 방문이 아닌 `fetch`로 요청하고, 페이지 prop `csrfToken`을 `X-CSRF-TOKEN` 헤더로 보냅니다.
 - 빌링키 등록 페이지(`billing-key.tsx`)는 v0.8.0에서 추가되었습니다. Inertia 페이지는 자기 URL을 들고 다니므로, 복귀 액션은 쿼리의 빌링키로 발급을 확정한 뒤
   쿼리 없는 같은 주소로 리다이렉트하고 결과(`Issued`·`Failed`)를 세션 플래시로 넘깁니다. 빌링키 값은 페이지 prop과 주소에 남지 않습니다.
-- React 스텁은 v0.9.0 전까지 카드 결제(`checkout.tsx`)와 카드 등록(`billing-key.tsx`)만 제공합니다.
+- React 스텁은 v0.10.0 전까지 카드 결제(`checkout.tsx`)와 카드 등록(`billing-key.tsx`)만 제공합니다.
 
 ### 3. 환경 변수 설정
 
@@ -558,7 +614,8 @@ Event::listen(WebhookReceived::class, function (WebhookReceived $event) {
 - 서명 무효·헤더 누락·타임스탬프 범위 초과 → `400`, 이벤트 없음
 - `PORTONE_WEBHOOK_SECRET` 미설정 → `500`, 이벤트 없음
 - `Transaction.Paid`는 결제를 확정하고([아래](#웹훅으로-결제-확정)), 취소 웹훅(`Transaction.Cancelled`·`Transaction.PartialCancelled`)은 결제 레코드를 PortOne과 맞춥니다([아래](#취소-웹훅과-결제-레코드-동기화)).
-  `BillingKey.Issued`·`BillingKey.Deleted`는 빌링키 기록을 `ISSUED`·`DELETED`로 바꿉니다([빌링키 웹훅](#빌링키-웹훅)). 그 밖의 웹훅은 고객·결제·빌링키 레코드를 읽거나 쓰지 않습니다
+  `BillingKey.Issued`·`BillingKey.Deleted`는 빌링키 기록을 `ISSUED`·`DELETED`로 바꿉니다([빌링키 웹훅](#빌링키-웹훅)).
+  `Subscription.*`·`Invoice.*`·`Customer.PaymentMethodRevoked`는 구독 기록에 반영합니다([구독 웹훅](#구독-웹훅)). 그 밖의 웹훅은 레코드를 읽거나 쓰지 않습니다
 - 빌링키 웹훅의 `WebhookReceived` `webhook` 객체에는 빌링키 값이 그대로 들어 있습니다. 로그에 남기지 마세요
 
 ### 웹훅 기록
@@ -608,14 +665,15 @@ Schedule::command('model:prune', ['--model' => [Webhook::class]])->daily();
 모든 결제 이벤트(공통 부모 `PaymentEvent`)에는 저장 뒤의 `payment`, `paymentId`, 소유 모델 참조 `billableType`·`billableId`,
 바꾼 진입점 `source`(`PaymentEventSource`)가 들어 있습니다.
 
-| `source`   | 진입점                                                                                        |
-| ---------- | --------------------------------------------------------------------------------------------- |
-| `complete` | `completePayment()`, `completeByPaymentId()`, 발행한 체크아웃(브라우저 복귀)                  |
-| `webhook`  | `Transaction.Paid` 웹훅의 결제 확정, 취소 웹훅의 동기화                                       |
-| `expiry`   | 만료 확인 잡                                                                                  |
-| `sync`     | `syncByPaymentId()`                                                                           |
-| `refund`   | `refund()`                                                                                    |
-| `charge`   | `chargeBillingKey()`, 구독의 첫 기간·갱신 결제(`subscribe()`, `portone:charge-subscriptions`) |
+| `source`       | 진입점                                                                                       |
+| -------------- | -------------------------------------------------------------------------------------------- |
+| `complete`     | `completePayment()`, `completeByPaymentId()`, 발행한 체크아웃(브라우저 복귀)                 |
+| `webhook`      | `Transaction.Paid` 웹훅의 결제 확정, 취소 웹훅의 동기화, 구독·청구서 웹훅의 청구서 결제      |
+| `expiry`       | 만료 확인 잡                                                                                 |
+| `sync`         | `syncByPaymentId()`                                                                          |
+| `refund`       | `refund()`                                                                                   |
+| `charge`       | `chargeBillingKey()`                                                                         |
+| `subscription` | 구독 동기화가 확정한 청구서 결제(`subscribe()` 등 구독 메서드, `portone:sync-subscriptions`) |
 
 ```php
 use Cable8mm\LaravelPortone\Events\PaymentCompleted;
@@ -822,7 +880,7 @@ try {
 - 웹훅·만료 검사처럼 결제 ID만으로 확정할 때는 결제 레코드의 `billable_type`·`billable_id`로 모델을 조회해 `allowsOnlyOnePaidPayment()`를
   부릅니다. 모델을 찾을 수 없으면 `false`로 봅니다.
 - 이미 `DUPLICATE_CANCELLED`·`DUPLICATE`인 결제를 다시 확정하면 PortOne을 부르지 않고 레코드를 그대로 반환합니다.
-- 구독 결제(`for_subscription`이 `true`, v0.8.0)는 이 규칙에서 빠집니다. 어느 경로로 확정되든 `PAID`가 되고, 다른 결제의 판단에서 "이미 결제된 건"으로 세지 않습니다([구독](#구독)).
+- 구독 청구서 결제(`for_subscription`이 `true`)는 이 규칙에서 빠집니다. 어느 경로로 확정되든 `PAID`가 되고, 다른 결제의 판단에서 "이미 결제된 건"으로 세지 않습니다([구독](#구독)).
 - `DUPLICATE`는 `AMOUNT_MISMATCH`처럼 **운영자가 처리해야 하는 건**입니다. 포트원 콘솔에서 취소하면 취소 웹훅이나 `syncByPaymentId()`가
   `DUPLICATE_CANCELLED`로 기록합니다.
 
@@ -851,7 +909,7 @@ try {
    불러 `Issued`(확정이 예외면 `Failed`)를 보여 줍니다.
 5. 화면은 빌링키 값을 보여 주지 않습니다. 등록 이름은 컨트롤러 상수 `BILLING_KEY_ISSUE_NAME`(`Card registration`)이고, 바꿔서 쓰면 됩니다.
 
-등록 화면은 v0.9.0 전까지 카드(`BILLING_KEY_METHOD` = `CARD`)만 등록합니다. 등록한 빌링키로 결제하거나 구독을 시작하는 코드는 앱이 부릅니다(아래 4단계, [구독](#구독)).
+등록 화면은 v0.10.0 전까지 카드(`BILLING_KEY_METHOD` = `CARD`)만 등록합니다. 등록한 빌링키로 결제하거나 구독을 시작하는 코드는 앱이 부릅니다(아래 4단계, [구독](#구독)).
 
 ### 1. 발급 준비
 
@@ -935,7 +993,8 @@ $record = $user->deleteBillingKey($issueId, '구매자 요청'); // PortOne에�
 $user->billingKeys()->where('status', 'ISSUED')->get(); // 최신순 빌링키 기록
 ```
 
-`ISSUED`가 아니거나 내 것이 아닌 기록, `ACTIVE`·`PAST_DUE` [구독](#구독)이 결제하는 기록(v0.8.0)이면 `InvalidBillingKeyException`(PortOne 호출 없음)입니다.
+`ISSUED`가 아니거나 내 것이 아닌 기록이면 `InvalidBillingKeyException`(PortOne 호출 없음)입니다. [구독](#구독)이 결제하는 빌링키도, 그 모델에
+`INCOMPLETE`·`ACTIVE`·`PAST_DUE`·`PAUSED` 구독이 있으면 같은 예외로 거절합니다.
 
 ### 빌링키 기록과 이벤트
 
@@ -968,7 +1027,7 @@ Event::listen(BillingKeyDeleted::class, function (BillingKeyDeleted $event) {
 
 - `BillingKey.Issued`: PortOne에 빌링키를 조회해 Issue ID로 기록을 찾고, `PENDING`이면 `completeBillingKey()`와 같은 규칙으로 `ISSUED`(또는 `FAILED`)가 됩니다.
   브라우저 복귀가 앱에 닿지 않아도 기록이 맞춰집니다.
-- `BillingKey.Deleted`: PortOne 콘솔 등에서 삭제한 빌링키의 `ISSUED` 기록이 `DELETED`가 됩니다. 구독이 결제하는 기록도 마찬가지입니다([구독](#3-해지-예약취소-결제-카드-변경)).
+- `BillingKey.Deleted`: PortOne 콘솔 등에서 삭제한 빌링키의 `ISSUED` 기록이 `DELETED`가 됩니다. 구독이 결제하는 기록도 마찬가지입니다.
 - 그 밖의 빌링키 웹훅(`BillingKey.Ready` 등)이나 맞는 기록이 없는 웹훅은 아무것도 바꾸지 않습니다. 조회 실패는 다른 웹훅처럼 `WebhookFailed`로 끝나고 PortOne이 다시 보냅니다.
 
 ### 테스트
@@ -979,23 +1038,143 @@ Event::listen(BillingKeyDeleted::class, function (BillingKeyDeleted $event) {
 
 ## 구독
 
-v0.8.0부터 `ISSUED` 빌링키로 기간마다 같은 금액을 결제하는 구독을 만들 수 있습니다. 결제는 [빌링키로 결제](#4-빌링키로-결제)와 같은 규칙입니다.
+v0.9.0부터 구독은 **PortOne V2 구독**입니다. 결제 일정, 청구서, 결제는 PortOne이 관리하고, 패키지는 PortOne에 요청을 보낸 뒤 웹훅과 조회로
+`portone_subscriptions`에 같은 상태를 기록합니다. 앱이 결제 시각마다 무언가를 실행할 필요는 없습니다.
 
-### 1. 구독 시작
+### PortOne 준비
+
+1. 빌링키 발급이 가능한 채널을 준비합니다.
+2. 콘솔의 웹훅 설정에서 **웹훅 버전 `2024-04-25`**로 `https://<도메인>/portone/webhook`을 등록하고 `PORTONE_WEBHOOK_SECRET`을 설정합니다.
+   `Customer.*`·`Subscription.*`·`Invoice.*` 웹훅은 이 버전에만 옵니다. 이 웹훅이 없으면 갱신 결제, 실패, 종료가 기록에 반영되지 않습니다.
+3. [마이그레이션](#마이그레이션)을 실행하고, [스케줄](#재시도와-동기화-스케줄)과 큐 워커를 준비합니다.
+
+### 상품
+
+구독의 금액과 주기는 PortOne의 **구독 상품**이 정합니다. 콘솔에서 만들거나 `SubscriptionCatalog`로 만듭니다.
 
 ```php
-$subscription = $user->subscribe($issueId, '프리미엄', 9900, '프리미엄 월 이용료', '1m'); // ACTIVE 구독 기록
+use Cable8mm\LaravelPortone\SubscriptionCatalog;
+
+$catalog = app(SubscriptionCatalog::class);
+
+$catalog->createProduct('프리미엄', 9900, '1 MONTH', id: 'premium');  // 반복 상품 (원화)
+$catalog->createProduct('가입비', 5000, id: 'setup-fee');             // 주기가 없으면 1회성 상품
+$catalog->products();
+$catalog->archiveProduct('setup-fee');                                // 보관한 상품은 새로 담을 수 없음
 ```
 
-- 인자는 Issue ID, 구독 이름, 기간마다 결제할 금액(원), 주문명, 기간입니다. 기간은 `<n>d`(일)·`<n>m`(월)·`<n>y`(년), `n`은 1 이상입니다.
-  월·년은 날짜를 유지하되 그 달의 말일을 넘기지 않습니다(1월 31일 + `1m` = 2월 말일).
-- 첫 기간을 바로 결제하고, 그 결제가 `PAID`가 될 때만 구독 기록을 만듭니다. 현재 기간은 첫 결제 시각(`paid_at`)부터 기간 하나이고, 기간 끝이 다음 결제 시각입니다.
-- 기간·금액·이름·주문명이 규칙에 맞지 않으면 `InvalidArgumentException`(PortOne 요청·기록 없음), 내 `ISSUED` 빌링키가 아니면 `InvalidBillingKeyException`입니다.
-  첫 결제가 거절되거나 `PAID`가 되지 않으면 구독 기록을 만들지 않고 그 결제의 예외(`PortOneException`, `PaymentNotPaidException` 등)를 그대로 던집니다.
-- 첫 결제가 `PAID`가 된 뒤 구독 기록을 만들기 전에 작업이 중단되면 결제만 남습니다. 패키지는 나중에 구독을 만들거나 결제를 취소하지 않으므로
-  결제 이벤트(`PaymentCompleted`, `source` = `charge`)로 처리하세요.
+- 주기는 `<count> <unit>`이고 unit은 `DAY`·`WEEK`·`MONTH`·`YEAR`입니다.
+- 한 구독에는 반복 상품이 하나 이상 있어야 하고, 반복 상품의 주기는 모두 같아야 합니다(PortOne 규칙).
+- `SubscriptionCatalog`는 PortOne 응답 배열을 그대로 돌려주고 로컬에 아무것도 기록하지 않습니다. PortOne이 거절하면 `PortOneException`입니다.
 
-### 2. 갱신 결제 스케줄
+### 할인과 쿠폰
+
+할인(Discount)은 PortOne에 만들어 두고, 구독에 붙일 때 `Coupon`(할인 ID + 적용 기간 + 대상 상품)으로 지정합니다.
+
+```php
+use Cable8mm\LaravelPortone\Coupon;
+use Cable8mm\LaravelPortone\DiscountDuration;
+
+$catalog->createDiscount('첫 달 반값', 'PERCENT', 50, id: 'WELCOME50', redeemBy: now()->addMonth());
+$catalog->createDiscount('1,000원 할인', 'AMOUNT', 1000, id: 'MINUS1000');
+$catalog->discounts();
+$catalog->archiveDiscount('MINUS1000');   // unarchiveDiscount()로 되돌림
+
+$welcome = new Coupon('WELCOME50', DiscountDuration::once());
+$loyal = new Coupon('MINUS1000', DiscountDuration::cycles(3), ['premium']); // 해당 상품에만
+// DiscountDuration::forever()
+```
+
+- 패키지는 쿠폰을 보내기 전에 할인을 조회해, 없거나 보관되었거나 `redeemBy`가 지났으면 `InvalidCouponException`(`discountId()`)을 던집니다.
+- 상품 대상 할인을 먼저 적용하고, 구독 전체 할인은 붙인 순서대로 남은 금액에 적용합니다(테스트 채널 관측).
+- 한 할인은 구독 전체에 한 번, 상품 대상에 한 번까지만 붙일 수 있습니다.
+
+### 구독 시작
+
+빌링키가 이미 있으면([빌링키 결제](#빌링키-결제)) 서버에서 바로 시작합니다. PortOne이 첫 청구서를 바로 결제합니다.
+
+```php
+$subscription = $user->subscribe($issueId, '프리미엄', ['premium'], [$welcome], sendInvoiceEmail: true);
+// ['premium' => 3, 'setup-fee']  상품 ID => 수량, 키 없는 항목은 수량 1
+```
+
+- 이름이나 항목이 비었거나 수량이 1보다 작으면 `InvalidArgumentException`, 내 `ISSUED` 빌링키가 아니면 `InvalidBillingKeyException`,
+  PortOne이 거절하면 `PortOneException`입니다.
+- PortOne에서 구독이 만들어진 뒤의 단계가 실패해도 PortOne 구독과 기록은 남습니다. 패키지는 해지하지 않으며, 이후 웹훅이나
+  `portone:sync-subscriptions`가 기록을 채웁니다.
+- PortOne 고객의 이름·이메일은 모델의 `portoneCustomerName()`·`portoneCustomerEmail()`(기본값 `name`·`email` 속성)입니다. 청구서 이메일은 이 주소로 갑니다.
+
+### 사전 등록 (결제 수단을 브라우저에서 등록하며 시작)
+
+빌링키가 없으면 `INCOMPLETE` 구독을 먼저 만들고, 구매자가 브라우저에서 결제 수단을 등록하면 PortOne이 첫 청구서를 결제하고 구독이 시작됩니다.
+`PORTONE_BILLING_CHANNEL_KEY`가 필요합니다.
+
+```php
+$subscription = $user->preRegister('프리미엄', ['premium'], [$welcome]);
+$registration = $subscription->registrationParameters(); // storeId, channelKey, subscriptionId, registrationSecret
+```
+
+```js
+// 클릭 핸들러 안에서 바로 호출합니다. 먼저 await하면 KCP 창이 열리지 않을 수 있습니다.
+PortOne.requestSubscriptionRegistration({
+  ...registration,
+  billingKeyMethod: "CARD",
+  issueName: "프리미엄 구독",
+  issueId: `subscription-${registration.subscriptionId}`,
+  redirectUrl,
+});
+```
+
+- `registrationSecret`은 로그인한 소유자의 화면에만 내려 주세요. 기록에는 암호화해 저장하고, 구독이 `INCOMPLETE`를 벗어나면 지웁니다.
+- 브라우저 결과를 믿고 상태를 바꾸지 않습니다. 웹훅이 오면 `ACTIVE`가 되고 `SubscriptionStarted`·`PaymentCompleted`가 발송됩니다.
+- 등록 화면 스텁은 제공하지 않습니다. PC에서는 SDK가 리다이렉트 없이 결과를 돌려줍니다. 모바일 흐름은 확인하지 않았습니다.
+
+### 변경·일시정지·해지
+
+구독 기록의 메서드가 PortOne에 요청한 뒤 기록을 다시 읽어 맞춥니다.
+
+```php
+$subscription = $user->subscriptions()->where('status', 'ACTIVE')->first(); // 최신순
+
+$subscription->swap(['basic' => 1]);              // 항목 전체 교체
+$subscription->updateQuantity('premium', 5);
+$subscription->addProduct('extra-seat', 2);
+$subscription->removeProduct('extra-seat');
+$subscription->applyCoupon($loyal);
+$subscription->removeCoupon('MINUS1000');         // 그 할인의 모든 적용을 제거
+$subscription->changeBillingDate(now()->addDays(10));
+$subscription->sendInvoiceEmails(false);
+$subscription->changeBillingKey($newIssueId);     // 이 모델의 모든 구독에 적용
+
+$subscription->cancel();                          // 다음 결제일에 종료 (ends_at)
+$subscription->resume();                          // 종료 전에 해지 예약 취소
+$subscription->pause();                           // 청구와 결제를 멈춤
+$subscription->unpause();
+$subscription->cancelNow();                       // 바로 종료, 되돌릴 수 없음
+```
+
+| 메서드                                        | 받는 상태                          |
+| --------------------------------------------- | ---------------------------------- |
+| `cancel()`, `resume()`, `changeBillingDate()` | `ACTIVE`·`PAST_DUE`                |
+| `pause()`                                     | `ACTIVE`                           |
+| `unpause()`                                   | `PAUSED`                           |
+| 항목·쿠폰·이메일·빌링키 변경, `cancelNow()`   | `ENDED`·`EXPIRED`가 아닌 모든 상태 |
+
+- 그 밖의 상태에서는 `InvalidSubscriptionStatusException`이고 PortOne에 요청하지 않습니다.
+- 변경은 다음 결제부터 적용되며 일할 계산은 없습니다. 해지해도 환불하지 않습니다. 환불은 `refund()`로 하세요.
+- `cancel()`의 종료일은 다음 결제일의 날짜(`Asia/Seoul`)이며, PortOne은 그날 0시에 구독을 끝냅니다. `resume()`은 그 전까지만 됩니다.
+- `changeBillingDate()`는 오늘보다 뒤의 날짜만 받습니다(PortOne 규칙).
+
+### 결제 실패와 재시도
+
+PortOne은 실패한 청구서를 다시 결제하지 않습니다. `Invoice.PaymentFailed` 웹훅이 오면 패키지가 구독을 `PAST_DUE`로 바꾸고
+`PORTONE_SUBSCRIPTION_RETRY_AFTER`(기본 `1,3,5`일)에 따라 재시도 시각(`next_retry_at`)을 정합니다. 마지막 재시도도 실패하면
+PortOne에서 구독을 해지하고 `EXPIRED`로 둡니다. 재시도가 성공하면 `ACTIVE`로 돌아옵니다.
+
+`PAST_DUE` 구독의 카드가 문제라면 새 빌링키를 발급받아 `changeBillingKey()`로 결제 카드를 바꾸세요.
+PortOne 콘솔 등에서 구독 고객의 결제 수단을 지우면(`Customer.PaymentMethodRevoked`) 다시 지정하기 전까지 결제가 되지 않습니다.
+
+### 재시도와 동기화 스케줄
 
 패키지는 스케줄을 등록하지 않습니다. 앱의 스케줄러에 등록하고 큐 워커를 띄우세요.
 
@@ -1003,81 +1182,80 @@ $subscription = $user->subscribe($issueId, '프리미엄', 9900, '프리미엄 �
 // routes/console.php
 use Illuminate\Support\Facades\Schedule;
 
-Schedule::command('portone:charge-subscriptions')->hourly();
+Schedule::command('portone:retry-subscriptions')->hourly();  // 때가 된 PAST_DUE 청구서 재시도
+Schedule::command('portone:sync-subscriptions')->daily();    // 놓친 웹훅을 조회로 맞춤
 ```
 
-- `portone:charge-subscriptions`는 `ACTIVE`·`PAST_DUE`이고 `next_charge_at`이 지난 구독마다 결제 잡(`Jobs\ChargeSubscription`)을 큐에 넣습니다(PortOne 호출 없음).
-  결제는 `next_charge_at` 뒤 첫 명령 실행에서 일어나므로, 실행 간격이 결제가 늦어질 수 있는 최대 시간입니다.
-- 잡은 실행 시점에 결제할 때가 아니면 아무것도 하지 않습니다. 해지 예약된 구독은 결제하지 않고 `ENDED`가 됩니다.
-- 그 밖에는 이번 기간을 결제합니다. 이 구독의 이번 기간 `PENDING` 결제가 있으면(이전 실행이 결제 요청 뒤 중단된 경우) 먼저 PortOne에 확인해 확정하고,
-  결제되지 않았을 때만 다시 결제합니다. 그래서 중단 뒤 다시 실행해도 한 기간을 두 번 결제하지 않습니다.
-- 갱신 결제가 `PAID`가 되면 다음 기간으로 넘어가고(`ACTIVE`, `failed_attempts` 0) `SubscriptionRenewed`가 발송됩니다.
-- 갱신 결제가 거절되거나 `PAID`가 되지 않으면 `failed_attempts`가 1 늘고, `PORTONE_SUBSCRIPTION_RETRY_AFTER`(기본 `1,3,5`)의 그 순번 일수 뒤로
-  `next_charge_at`을 미뤄 `PAST_DUE`가 됩니다(`SubscriptionRenewalFailed`). 마지막 재시도도 실패하면 `EXPIRED`가 됩니다(`SubscriptionExpired`).
-  거절된 갱신 결제 레코드는 `PENDING`으로 남고 [만료 검사](#결제-대기-건-만료와-정리)가 정리합니다.
-- 설정 누락(`ConfigurationException`), 이번 기간 `PENDING` 결제의 PortOne 조회 실패, 저장 실패는 구독을 바꾸지 않고 잡을 실패시킵니다.
-  구독은 여전히 결제할 때이므로 큐 재시도나 다음 명령 실행이 다시 처리합니다.
-- 같은 구독의 작업은 **앱의 기본 캐시 저장소의 원자적 잠금**(`Cache::lock`, 300초)으로 차례로 실행합니다. 기본 캐시 저장소가 잠금을 지원해야 하며,
-  다른 작업의 잠금을 120초 넘게 기다리면 `LockTimeoutException`입니다.
+- `portone:retry-subscriptions`: `next_retry_at`이 지난 `PAST_DUE` 구독마다 잡(`Jobs\RetrySubscription`)을 큐에 넣습니다(PortOne 호출 없음).
+  실행 간격이 재시도가 늦어질 수 있는 최대 시간입니다. PortOne이 재시도 요청을 거절하면 결제 실패 1회로 셉니다.
+- `portone:sync-subscriptions`: `ENDED`·`EXPIRED`가 아닌 구독을 PortOne에서 다시 읽고, 결제됐는데 결제 레코드가 없는 청구서를 기록합니다.
+  한 건이 실패해도 계속하며, 실패가 있었으면 실패 코드로 끝납니다.
+- 같은 구독의 작업은 **앱의 기본 캐시 저장소의 원자적 잠금**(`Cache::lock`, 300초)으로 차례로 실행합니다. 120초 넘게 기다리면 `LockTimeoutException`입니다.
 
-### 3. 해지 예약·취소, 결제 카드 변경
+### 구독 웹훅
+
+| 웹훅                            | 반영                                                                            |
+| ------------------------------- | ------------------------------------------------------------------------------- |
+| `Subscription.*`                | PortOne 구독을 다시 읽어 기록을 맞춤                                            |
+| `Invoice.Paid`                  | 청구서 결제를 결제 레코드로 만들고 `PAID`로 확정, 실패 횟수 초기화              |
+| `Invoice.PaymentFailed`         | `PAST_DUE`와 재시도 시각, 또는 재시도 소진 시 해지·`EXPIRED`                    |
+| `Invoice.Canceled`              | 재시도 중인 청구서면 재시도를 멈춤                                              |
+| `Invoice.PaymentRefunded`       | 그 결제 레코드를 PortOne과 맞춤([취소 동기화](#취소-웹훅과-결제-레코드-동기화)) |
+| `Invoice.Regenerated`           | PortOne 구독을 다시 읽어 기록을 맞춤                                            |
+| `Customer.PaymentMethodRevoked` | 고객 기록의 구독 빌링키를 비움                                                  |
+
+### 청구서 이메일 템플릿
+
+청구서 이메일은 상점의 **활성 템플릿**이 있어야 발송됩니다.
 
 ```php
-$subscription = $user->subscriptions()->where('status', 'ACTIVE')->first(); // 최신순 구독 기록
-
-$subscription->cancel();                 // 현재 기간이 끝나면 ENDED (cancel_at_period_end = true)
-$subscription->resume();                 // 기간이 끝나기 전에 해지 예약 취소
-$subscription->changeBillingKey($newIssueId); // 다음 결제부터 같은 모델의 다른 ISSUED 빌링키로 결제
+$template = $catalog->createInvoiceEmailTemplate([
+    'name' => '청구서',
+    'fromEmail' => ['type' => 'PORTONE'], // 없으면 PortOne이 거절합니다
+    // 'logoImageUrl', 'senders', 'events' 등 PortOne 필드
+]);
 ```
 
-- `cancel()`: `ACTIVE`면 해지 예약만 하고 기간 끝까지 유지합니다. 이미 예약됐으면 아무것도 바꾸지 않습니다. `PAST_DUE`면 재시도를 기다리지 않고 바로 `ENDED`입니다.
-  결제한 금액은 환불하지 않습니다. 환불은 `refund()`로 하세요.
-- `resume()`: 해지 예약된 `ACTIVE` 구독만 받습니다.
-- `changeBillingKey()`: `ACTIVE`·`PAST_DUE` 구독만 받습니다. 같은 모델의 `ISSUED` 빌링키가 아니면 `InvalidBillingKeyException`입니다.
-- 받지 않는 상태에서 부르면 `InvalidSubscriptionStatusException`이고 아무것도 바꾸지 않습니다.
-- `ACTIVE`·`PAST_DUE` 구독이 결제하는 빌링키는 `deleteBillingKey()`로 지울 수 없습니다(`InvalidBillingKeyException`). 먼저 해지하거나 결제 카드를 바꾸세요.
-  PortOne 콘솔 등에서 지워 `BillingKey.Deleted` 웹훅이 오면 빌링키 기록은 `DELETED`가 되고, 그 뒤 갱신 결제는 실패해 결제 카드를 바꾸지 않는 한 재시도 끝에 `EXPIRED`가 됩니다.
+`invoiceEmailTemplates()`, `updateInvoiceEmailTemplate()`, `activateInvoiceEmailTemplate()`, `deactivateInvoiceEmailTemplate()`,
+`deleteInvoiceEmailTemplate()`로 관리합니다.
 
 ### 구독 기록과 이벤트
 
-`portone_subscriptions`(`Cable8mm\LaravelPortone\Models\Subscription`)는 구독 1건입니다. 패키지는 구독 기록과 빌링키 기록을 지우지 않습니다.
+`portone_subscriptions`(`Cable8mm\LaravelPortone\Models\Subscription`)는 PortOne 구독 1건의 기록입니다.
 
-| 컬럼                                        | 내용                                              |
-| ------------------------------------------- | ------------------------------------------------- |
-| `billable_type`·`billable_id`               | 소유 모델 (`billable()` 관계)                     |
-| `billing_key_id`                            | 결제할 빌링키 기록 (`billingKey()` 관계)          |
-| `name`·`amount`·`order_name`·`interval`     | 구독 이름, 기간마다 결제할 금액(원), 주문명, 기간 |
-| `status`                                    | `ACTIVE`·`PAST_DUE`·`ENDED`·`EXPIRED`             |
-| `cancel_at_period_end`                      | 현재 기간이 끝나면 끝낼지 (해지 예약)             |
-| `current_period_start`·`current_period_end` | 현재 기간                                         |
-| `next_charge_at`                            | 다음 결제(갱신 또는 재시도) 시각                  |
-| `failed_attempts`                           | 연속으로 실패한 갱신 결제 횟수                    |
-| `ended_at`                                  | `ENDED`·`EXPIRED`가 된 시각                       |
+| 컬럼                                                  | 내용                                                        |
+| ----------------------------------------------------- | ----------------------------------------------------------- |
+| `billable_type`·`billable_id`                         | 소유 모델 (`billable()` 관계)                               |
+| `portone_subscription_id`·`name`                      | PortOne 구독 ID, 구독 이름                                  |
+| `status`                                              | `INCOMPLETE`·`ACTIVE`·`PAST_DUE`·`PAUSED`·`ENDED`·`EXPIRED` |
+| `interval`·`ends_at`                                  | 주기, 종료 예정일(해지 예약)                                |
+| `next_billing_at`·`last_billed_at`                    | 다음·마지막 결제 시각                                       |
+| `discounts`·`send_invoice_email`                      | 할인 적용 목록(상태·남은 횟수), 청구서 이메일 여부          |
+| `failed_invoice_id`·`failed_attempts`·`next_retry_at` | 실패한 청구서, 연속 실패 횟수, 재시도 시각                  |
+| `end_reason`·`ended_at`                               | 종료 사유와 시각                                            |
 
-상태는 `ACTIVE` ↔ `PAST_DUE`, `ACTIVE`·`PAST_DUE` → `ENDED`, `PAST_DUE` → `EXPIRED`로 바뀝니다. 기간마다 결제 레코드 하나가 `subscription_id`로 구독을 가리키며,
-구독 결제 레코드는 `for_subscription`이 `true`입니다. 이런 결제는 `allowsOnlyOnePaidPayment()`가 `true`인 모델에서도 중복 결제로 취소되지 않고, 다른 결제의
-중복 판단에서 "이미 결제된 건"으로 세지 않습니다([중복 결제 자동 취소](#중복-결제-자동-취소)).
+항목은 `items()`(현재)와 `itemHistory()`(빠진 것 포함, `removed_at`)로 읽습니다.
 
-구독 기록이 바뀌어 커밋되면 아래 이벤트(`Cable8mm\LaravelPortone\Events\*`, 공통 부모 `SubscriptionEvent`)가 한 번씩 발송됩니다. 모두 저장 뒤의 `subscription`을 가집니다.
-구독 결제 자체는 결제 이벤트(`PaymentCompleted` 등, `source` = `charge`)로도 알려집니다.
+청구서 결제는 `subscription_id`로 구독을 가리키는 결제 레코드(`for_subscription` `true`)가 되며, `allowsOnlyOnePaidPayment()`가 `true`인
+모델에서도 중복 결제로 취소되지 않고 "이미 결제된 건"으로 세지 않습니다.
 
-| 이벤트                      | 언제                                                        | 추가 속성                 |
-| --------------------------- | ----------------------------------------------------------- | ------------------------- |
-| `SubscriptionStarted`       | 첫 기간이 결제되어 `ACTIVE` 구독이 만들어짐                 |                           |
-| `SubscriptionRenewed`       | 다음 기간이 결제됨                                          |                           |
-| `SubscriptionRenewalFailed` | 갱신 결제가 실패해 `PAST_DUE`가 됨                          | `attempt`, `nextChargeAt` |
-| `SubscriptionExpired`       | 마지막 재시도까지 실패해 `EXPIRED`가 됨                     |                           |
-| `SubscriptionCancelled`     | 해지 예약됨 (`cancel()`)                                    |                           |
-| `SubscriptionResumed`       | 해지 예약이 취소됨 (`resume()`)                             |                           |
-| `SubscriptionEnded`         | `ENDED`가 됨 (해지 예약된 기간 끝, `PAST_DUE`의 `cancel()`) |                           |
+기록이 바뀌어 커밋되면 아래 이벤트(`Cable8mm\LaravelPortone\Events\*`, 공통 부모 `SubscriptionEvent`)가 변경마다 한 번 발송됩니다.
+모두 저장 뒤의 `subscription`을 가집니다.
 
-```php
-use Cable8mm\LaravelPortone\Events\SubscriptionRenewalFailed;
-
-Event::listen(SubscriptionRenewalFailed::class, function (SubscriptionRenewalFailed $event) {
-    // $event->subscription, $event->attempt, $event->nextChargeAt
-});
-```
+| 이벤트                        | 언제                                    | 추가 속성                |
+| ----------------------------- | --------------------------------------- | ------------------------ |
+| `SubscriptionStarted`         | `ACTIVE`로 시작함                       |                          |
+| `SubscriptionRenewed`         | 두 번째 이후 청구서가 결제됨            |                          |
+| `SubscriptionRenewalFailed`   | 청구서 결제가 실패해 `PAST_DUE`가 됨    | `attempt`, `nextRetryAt` |
+| `SubscriptionExpired`         | 마지막 재시도까지 실패해 `EXPIRED`가 됨 |                          |
+| `SubscriptionCancelled`       | 종료가 예약됨                           |                          |
+| `SubscriptionResumed`         | 종료 예약이 취소됨                      |                          |
+| `SubscriptionPaused`          | `PAUSED`가 됨                           |                          |
+| `SubscriptionUnpaused`        | `PAUSED`에서 `ACTIVE`가 됨              |                          |
+| `SubscriptionEnded`           | `ENDED`가 됨                            |                          |
+| `SubscriptionUpdated`         | 항목, 결제일, 청구서 이메일 설정이 바뀜 |                          |
+| `SubscriptionDiscountApplied` | 할인 적용이 추가됨                      | `discountId`             |
+| `SubscriptionDiscountRemoved` | 할인 적용이 제거됨                      | `discountId`             |
 
 ## 결제 대기 건 만료와 정리
 
@@ -1127,20 +1305,21 @@ Schedule::command('model:prune', ['--model' => [Payment::class]])->daily();
 
 ## 예외
 
-| 예외                                        | HTTP (스텁 기준) | 의미                                                                                                        |
-| ------------------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------- |
-| `PaymentNotFoundException`                  | `422`            | 내 범위에 해당 `payment_id` 없음                                                                            |
-| `PaymentNotPaidException`                   | `422`            | PortOne에서 미결제 상태                                                                                     |
-| `AmountMismatchException`                   | `422`            | 서버 금액과 PortOne 실결제액 불일치. 결제는 자동 전액 취소됨(`wasCancelled()`)                              |
-| `DuplicatePaymentException`                 | `422`            | 한 번만 결제되는 모델에 이미 결제된 건이 있음. 결제는 자동 전액 취소됨(`wasCancelled()`)                    |
-| `InvalidPaymentStatusException`             | —                | 결제되지 않았거나(`PENDING`·`EXPIRED`) 이미 전액 취소됐거나 금액 불일치·중복 결제를 환불                    |
-| `InvalidRefundAmountException`              | —                | 환불 금액이 0 이하이거나 환불 가능액 초과                                                                   |
-| `BillingKeyNotFoundException`               | —                | `completeBillingKey()`에 내 범위의 발급 기록이 없는 Issue ID                                                |
-| `BillingKeyNotIssuedException`              | —                | PortOne이 이 고객에게 빌링키를 발급하지 않았다고 함(기록은 `FAILED`), 또는 다른 빌링키                      |
-| `InvalidBillingKeyException`                | —                | `ISSUED`가 아니거나 내 것이 아닌 빌링키를 삭제·결제·구독, `ACTIVE`·`PAST_DUE` 구독이 결제하는 빌링키를 삭제 |
-| `InvalidSubscriptionStatusException`        | —                | 받지 않는 상태의 구독에 `cancel()`·`resume()`·`changeBillingKey()`                                          |
-| `ConfigurationException`                    | `500`            | `api_secret` 등 필수 설정 누락                                                                              |
-| `PortOneException` (`cable8mm/portone-php`) | `500`            | PortOne API 실패 (원문 그대로 전달)                                                                         |
+| 예외                                        | HTTP (스텁 기준) | 의미                                                                                     |
+| ------------------------------------------- | ---------------- | ---------------------------------------------------------------------------------------- |
+| `PaymentNotFoundException`                  | `422`            | 내 범위에 해당 `payment_id` 없음                                                         |
+| `PaymentNotPaidException`                   | `422`            | PortOne에서 미결제 상태                                                                  |
+| `AmountMismatchException`                   | `422`            | 서버 금액과 PortOne 실결제액 불일치. 결제는 자동 전액 취소됨(`wasCancelled()`)           |
+| `DuplicatePaymentException`                 | `422`            | 한 번만 결제되는 모델에 이미 결제된 건이 있음. 결제는 자동 전액 취소됨(`wasCancelled()`) |
+| `InvalidPaymentStatusException`             | —                | 결제되지 않았거나(`PENDING`·`EXPIRED`) 이미 전액 취소됐거나 금액 불일치·중복 결제를 환불 |
+| `InvalidRefundAmountException`              | —                | 환불 금액이 0 이하이거나 환불 가능액 초과                                                |
+| `BillingKeyNotFoundException`               | —                | `completeBillingKey()`에 내 범위의 발급 기록이 없는 Issue ID                             |
+| `BillingKeyNotIssuedException`              | —                | PortOne이 이 고객에게 빌링키를 발급하지 않았다고 함(기록은 `FAILED`), 또는 다른 빌링키   |
+| `InvalidBillingKeyException`                | —                | `ISSUED`가 아니거나 내 것이 아닌 빌링키를 삭제·결제·구독, 구독이 결제하는 빌링키를 삭제  |
+| `InvalidSubscriptionStatusException`        | —                | 그 메서드가 받지 않는 상태의 구독에 변경 메서드나 `registrationParameters()` 호출        |
+| `InvalidCouponException`                    | —                | 쿠폰의 할인이 없거나, 보관되었거나, 사용 기한이 지남                                     |
+| `ConfigurationException`                    | `500`            | `api_secret` 등 필수 설정 누락                                                           |
+| `PortOneException` (`cable8mm/portone-php`) | `500`            | PortOne API 실패 (원문 그대로 전달)                                                      |
 
 ## 테스트 도우미
 
@@ -1227,10 +1406,11 @@ php artisan portone:webhook-replay Transaction.PartialCancelled <paymentId> --da
   PG가 거절하는 빌링키 결제의 PortOne 응답
 - 빌링키 등록 스텁: 발행한 블레이드 화면으로 카드 등록 → `Issued`(기록 `ISSUED`) / 결제창 닫기 → `Failed`, 발행한 React 페이지로 카드 등록 → `Issued`
 - React 체크아웃 스텁으로 결제 완료
-- 구독(기간 `1m`): 시작(첫 결제 `PAID`, `ACTIVE`), 구독이 결제하는 빌링키 삭제 거절, 결제 시각을 앞당긴 갱신 1회(`PAID`, 다음 기간),
-  거절되는 갱신 결제 → `PAST_DUE`(재시도 1일 뒤), `PAST_DUE` 구독의 `cancel()` → `ENDED`
+- PortOne 구독: 두 상품으로 시작(첫 청구서 `PAID`), 브라우저 사전 등록(PC) → 웹훅으로 `ACTIVE`, 동기화,
+  청구서 결제·실패 웹훅과 재시도 1회, 수량 변경·상품 교체·할인·일시정지·해지 예약·재개·결제일 변경·즉시 해지,
+  상품·할인·청구서 이메일 템플릿 생성
 
-**검증하지 않은 것**: 운영(live) 채널, KCP 외 PG, 카드 외 결제 수단(가상계좌·간편결제 등)과 카드 외 빌링키 발급 수단, 원화 외 통화.
+**검증하지 않은 것**: 예정된 정기 결제(두 번째 이후)의 웹훅, 모바일의 구독 사전 등록, 청구서 이메일의 실제 수신, 운영(live) 채널, KCP 외 PG, 카드 외 결제 수단(가상계좌·간편결제 등)과 카드 외 빌링키 발급 수단, 원화 외 통화.
 
 ### 결제 수단·통화 바꾸기
 
@@ -1252,15 +1432,16 @@ const CURRENCY = "KRW";
    `PORTONE_WEBHOOK_SECRET`을 설정합니다.
 3. Vite `input`에 `resources/js/portone-checkout.js`(빌링키 등록 화면을 쓰면 `resources/js/portone-billing-key.js`도)를 넣고 `npm run build`합니다([프론트엔드 빌드](#2-체크아웃-화면-설치-스텁-발행)).
    빌링키 등록 화면을 쓰면 운영 채널의 `PORTONE_BILLING_CHANNEL_KEY`도 설정합니다.
-4. 큐 워커와 스케줄러(`portone:expire-pending`, `model:prune`, 구독을 쓰면 `portone:charge-subscriptions`)를 운영합니다([결제 대기 건 만료와 정리](#결제-대기-건-만료와-정리), [구독](#구독)).
+4. 큐 워커와 스케줄러(`portone:expire-pending`, `model:prune`, 구독을 쓰면 `portone:retry-subscriptions`·`portone:sync-subscriptions`)를 운영합니다([결제 대기 건 만료와 정리](#결제-대기-건-만료와-정리), [구독](#구독)).
+   구독을 쓰면 웹훅 버전이 `2024-04-25`인지 확인합니다.
 5. 소액으로 **실결제 → 주문 완료 화면 → 부분 취소 → 전액 취소**를 직접 해 보고, 웹훅이 도착하는지
    확인합니다.
 
 ### 알려진 제약
 
-- **출발 파일은 카드만 제공합니다.** 체크아웃과 빌링키 등록 화면(블레이드·React)은 v0.9.0 전까지 카드(`CARD`) 결제·카드 등록만 있습니다.
-- **구독은 기간마다 같은 금액만 결제합니다.** 구독 중 금액·기간 변경, 일할 계산, 해지 때 환불은 없습니다. 환불은 `refund()`로 직접 하세요.
-- **구독 관리·결제 카드 변경 화면(스텁)은 없습니다.** `subscribe()`·`cancel()`·`resume()`·`changeBillingKey()`는 앱이 부릅니다([구독](#구독)).
+- **출발 파일은 카드만 제공합니다.** 체크아웃과 빌링키 등록 화면(블레이드·React)은 v0.10.0 전까지 카드(`CARD`) 결제·카드 등록만 있습니다.
+- **구독은 PortOne의 규칙을 따릅니다.** 변경은 다음 결제부터 적용되고 일할 계산은 없으며, 해지해도 환불하지 않습니다. 환불은 `refund()`로 직접 하세요.
+- **구독 화면(스텁)은 없습니다.** 구독 시작·사전 등록·변경·해지 화면은 앱이 만듭니다([구독](#구독)).
 - **환불(취소) 화면은 없습니다.** 관리자 화면에서 `refund()`를 직접 호출하세요.
 - **같은 초에 만들어진 결제**는 `payments()` 결과에서 순서가 정해지지 않습니다.
 - **같은 `webhook-id`는 한 번만 처리**하지만, PortOne이 같은 사건을 다른 `webhook-id`로 보내면 `WebhookReceived`는 그때마다 발생합니다.
