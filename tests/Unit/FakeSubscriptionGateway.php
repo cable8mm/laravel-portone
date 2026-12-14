@@ -25,8 +25,11 @@ class FakeSubscriptionGateway implements SubscriptionGateway
     /** @var array<string, Throwable> */
     public array $failures = [];
 
-    /** @var list<string> */
+    /** @var list<string|array{0: string, 1: array<string, mixed>}> */
     public array $requests = [];
+
+    /** @var array<string, string|null> */
+    private array $hiddenNextBillingAt = [];
 
     public function subscription(string $subscriptionId): array
     {
@@ -125,6 +128,98 @@ class FakeSubscriptionGateway implements SubscriptionGateway
 
         if (isset($this->failures['retrySubscriptionInvoice'])) {
             throw $this->failures['retrySubscriptionInvoice'];
+        }
+    }
+
+    /**
+     * Mirrors the recorded updateSubscription behavior: items replace the list (T-058); an endDate hides nextBillingAt
+     * at once (T-057 U4) and clearing it brings nextBillingAt back (portone-php T-075 live check); nextBillingDate keeps the
+     * time of day of the billing time (T-058 U11); sendInvoiceEmail is stored.
+     *
+     * @param  array{items?: list<array{productId: string, quantity: int}>, endDate?: string|null, nextBillingDate?: string, sendInvoiceEmail?: bool}  $changes
+     */
+    public function updateSubscription(string $subscriptionId, array $changes): void
+    {
+        $this->requests[] = ['updateSubscription '.$subscriptionId, $changes];
+        $this->fail('updateSubscription');
+        $subscription = $this->subscriptions[$subscriptionId] ?? [];
+
+        if (isset($changes['items'])) {
+            $subscription['items'] = $changes['items'];
+        }
+
+        if (array_key_exists('endDate', $changes)) {
+            if ($changes['endDate'] === null) {
+                unset($subscription['endDate']);
+                $subscription['nextBillingAt'] = $this->hiddenNextBillingAt[$subscriptionId] ?? null;
+            } else {
+                $subscription['endDate'] = $changes['endDate'];
+                $this->hiddenNextBillingAt[$subscriptionId] = $subscription['nextBillingAt'] ?? null;
+                unset($subscription['nextBillingAt']);
+            }
+        }
+
+        if (isset($changes['nextBillingDate'])) {
+            $time = substr((string) ($subscription['nextBillingAt'] ?? '2026-01-01T00:00:00Z'), 10);
+            $subscription['nextBillingAt'] = $changes['nextBillingDate'].$time;
+        }
+
+        if (isset($changes['sendInvoiceEmail'])) {
+            $subscription['sendInvoiceEmail'] = $changes['sendInvoiceEmail'];
+        }
+
+        $this->subscriptions[$subscriptionId] = array_filter($subscription, static fn (mixed $value): bool => $value !== null);
+    }
+
+    /** PRODUCT_SPEC External Systems: pauseSubscription sets status PAUSED. */
+    public function pauseSubscription(string $subscriptionId): void
+    {
+        $this->requests[] = 'pauseSubscription '.$subscriptionId;
+        $this->fail('pauseSubscription');
+        $this->subscriptions[$subscriptionId]['status'] = 'PAUSED';
+    }
+
+    /** PRODUCT_SPEC External Systems: resumeSubscription sets status ACTIVE again. */
+    public function resumeSubscription(string $subscriptionId): void
+    {
+        $this->requests[] = 'resumeSubscription '.$subscriptionId;
+        $this->fail('resumeSubscription');
+        $this->subscriptions[$subscriptionId]['status'] = 'ACTIVE';
+    }
+
+    /**
+     * T-058: an accepted application appears in the subscription discounts with status ACTIVE and, for ONCE and CYCLES,
+     * remainingCount.
+     *
+     * @param  array{discountId: string, appliesTo: array<string, mixed>, duration: array<string, mixed>}  $discount
+     */
+    public function addSubscriptionDiscount(string $subscriptionId, array $discount): void
+    {
+        $this->requests[] = ['addSubscriptionDiscount '.$subscriptionId, $discount];
+        $this->fail('addSubscriptionDiscount');
+        $count = match ($discount['duration']['type'] ?? null) {
+            'ONCE' => 1,
+            'CYCLES' => $discount['duration']['count'] ?? null,
+            default => null,
+        };
+        $this->subscriptions[$subscriptionId]['discounts'][] = array_filter([...$discount, 'status' => 'ACTIVE', 'remainingCount' => $count], static fn (mixed $value): bool => $value !== null);
+    }
+
+    /** T-058: without appliesTo every application of the discount is removed. */
+    public function removeSubscriptionDiscount(string $subscriptionId, string $discountId): void
+    {
+        $this->requests[] = 'removeSubscriptionDiscount '.$subscriptionId.' '.$discountId;
+        $this->fail('removeSubscriptionDiscount');
+        $this->subscriptions[$subscriptionId]['discounts'] = array_values(array_filter(
+            $this->subscriptions[$subscriptionId]['discounts'] ?? [],
+            static fn (array $application): bool => ($application['discountId'] ?? null) !== $discountId,
+        ));
+    }
+
+    private function fail(string $operation): void
+    {
+        if (isset($this->failures[$operation])) {
+            throw $this->failures[$operation];
         }
     }
 }

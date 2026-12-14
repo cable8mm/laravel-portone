@@ -726,7 +726,7 @@
     - Live: a paid invoice and a failed invoice of a Package subscription arrive through the cloudflared tunnel and produce the recorded records and events; EL-085 retries the failed invoice once.
     - Unit tests and static checks pass.
 
-- [ ] T-063 Subscription changes and coupons
+- [x] T-063 Subscription changes and coupons
   - Satisfies: PRODUCT_SPEC.md SCR-013 (EL-081 to EL-083, EL-094 to EL-096, EL-098, EL-099, EL-105 to EL-110), FR-181 to FR-189, FR-195, ERR-027, ERR-029, ERR-030, FLOW-007 steps 6 to 8, AC-124, AC-126 to AC-131, AC-133; ARCHITECTURE.md SF-20
   - Depends on: T-058, T-062
   - External boundary: yes

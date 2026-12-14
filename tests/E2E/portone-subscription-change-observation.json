@@ -1,0 +1,141 @@
+{
+	"recordedAt": "2026-12-14T11:47:34+00:00",
+	"client": "cable8mm/portone-php through cable8mm/laravel-portone",
+	"steps": {
+		"subscribe": {
+			"status": "ACTIVE",
+			"items": [
+				{
+					"productId": "t063-p1-2daa8bff",
+					"quantity": 1
+				}
+			],
+			"discountIds": [],
+			"endDate": null
+		},
+		"updateQuantity": {
+			"status": "ACTIVE",
+			"items": [
+				{
+					"productId": "t063-p1-2daa8bff",
+					"quantity": 2
+				}
+			],
+			"discountIds": [],
+			"endDate": null
+		},
+		"swap": {
+			"status": "ACTIVE",
+			"items": [
+				{
+					"productId": "t063-p2-2daa8bff",
+					"quantity": 1
+				}
+			],
+			"discountIds": [],
+			"endDate": null
+		},
+		"applyCoupon": {
+			"status": "ACTIVE",
+			"items": [
+				{
+					"productId": "t063-p2-2daa8bff",
+					"quantity": 1
+				}
+			],
+			"discountIds": [
+				"t063-d-percent-2daa8bff"
+			],
+			"endDate": null
+		},
+		"removeCoupon": {
+			"status": "ACTIVE",
+			"items": [
+				{
+					"productId": "t063-p2-2daa8bff",
+					"quantity": 1
+				}
+			],
+			"discountIds": [],
+			"endDate": null
+		},
+		"changeBillingDate": {
+			"status": "ACTIVE",
+			"items": [
+				{
+					"productId": "t063-p2-2daa8bff",
+					"quantity": 1
+				}
+			],
+			"discountIds": [],
+			"endDate": null
+		},
+		"cancel": {
+			"status": "ACTIVE",
+			"items": [
+				{
+					"productId": "t063-p2-2daa8bff",
+					"quantity": 1
+				}
+			],
+			"discountIds": [],
+			"endDate": "2026-12-17"
+		},
+		"resume": {
+			"status": "ACTIVE",
+			"items": [
+				{
+					"productId": "t063-p2-2daa8bff",
+					"quantity": 1
+				}
+			],
+			"discountIds": [],
+			"endDate": null
+		},
+		"pause": {
+			"status": "PAUSED",
+			"items": [
+				{
+					"productId": "t063-p2-2daa8bff",
+					"quantity": 1
+				}
+			],
+			"discountIds": [],
+			"endDate": null
+		},
+		"unpause": {
+			"status": "ACTIVE",
+			"items": [
+				{
+					"productId": "t063-p2-2daa8bff",
+					"quantity": 1
+				}
+			],
+			"discountIds": [],
+			"endDate": null
+		},
+		"cancelNow": {
+			"status": "ENDED",
+			"items": [
+				{
+					"productId": "t063-p2-2daa8bff",
+					"quantity": 1
+				}
+			],
+			"discountIds": [],
+			"endDate": null
+		}
+	},
+	"events": [
+		"SubscriptionStarted ACTIVE",
+		"SubscriptionUpdated ACTIVE",
+		"SubscriptionUpdated ACTIVE",
+		"SubscriptionDiscountApplied ACTIVE",
+		"SubscriptionDiscountRemoved ACTIVE",
+		"SubscriptionCancelled ACTIVE",
+		"SubscriptionResumed ACTIVE",
+		"SubscriptionPaused PAUSED",
+		"SubscriptionUnpaused ACTIVE",
+		"SubscriptionEnded ENDED"
+	]
+}

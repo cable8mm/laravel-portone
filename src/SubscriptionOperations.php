@@ -13,12 +13,15 @@ use Cable8mm\LaravelPortone\Exceptions\AmountMismatchException;
 use Cable8mm\LaravelPortone\Exceptions\ConfigurationException;
 use Cable8mm\LaravelPortone\Exceptions\InvalidBillingKeyException;
 use Cable8mm\LaravelPortone\Exceptions\InvalidCouponException;
+use Cable8mm\LaravelPortone\Exceptions\InvalidSubscriptionStatusException;
 use Cable8mm\LaravelPortone\Exceptions\PaymentNotFoundException;
 use Cable8mm\LaravelPortone\Exceptions\PaymentNotPaidException;
 use Cable8mm\LaravelPortone\Models\BillingKey;
 use Cable8mm\LaravelPortone\Models\Subscription;
 use Cable8mm\PortonePhp\Exception\PortOneException;
+use Carbon\CarbonImmutable;
 use Closure;
+use DateTimeInterface;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -43,6 +46,9 @@ class SubscriptionOperations
 
     /** 할인 사용 기한(redeemBy)을 비교하는 날짜의 시간대. */
     private const PORTONE_TIMEZONE = 'Asia/Seoul';
+
+    /** 끝나지 않은 구독 기록의 상태(ENDED·EXPIRED가 아닌 상태). */
+    private const OPEN = ['INCOMPLETE', 'ACTIVE', 'PAST_DUE', 'PAUSED'];
 
     public function __construct(
         private readonly SubscriptionGateway $gateway,
@@ -128,6 +134,246 @@ class SubscriptionOperations
         $record = $this->subscriptions->create($billable, $portoneSubscriptionId, $name);
 
         return $this->sync($record->id, PaymentEventSource::Subscription);
+    }
+
+    /**
+     * 현재 기간이 끝날 때 구독을 끝내도록 예약한다(EL-081, FR-181). endDate는 next_billing_at의 Asia/Seoul 날짜다.
+     * 이미 예약되어 있으면 아무것도 바꾸지 않고 아무것도 보내지 않는다.
+     *
+     * @throws InvalidSubscriptionStatusException ACTIVE·PAST_DUE가 아닐 때(요청 없음)
+     */
+    public function cancel(Subscription $subscription): Subscription
+    {
+        return $this->change($subscription, ['ACTIVE', 'PAST_DUE'], function (Subscription $record): bool {
+            if ($record->ends_at !== null) {
+                return false;
+            }
+
+            $nextBillingAt = $record->next_billing_at ?? throw new InvalidSubscriptionStatusException('The subscription has no next billing time to end at.');
+            $this->gateway->updateSubscription($record->portone_subscription_id, ['endDate' => $nextBillingAt->copy()->setTimezone(self::PORTONE_TIMEZONE)->toDateString()]);
+
+            return true;
+        });
+    }
+
+    /**
+     * EL-081의 예약을 기간이 끝나기 전에 취소한다(EL-082, FR-182). PortOne에 endDate null을 보낸다.
+     *
+     * @throws InvalidSubscriptionStatusException ACTIVE·PAST_DUE가 아니거나 ends_at이 없거나 지났을 때(요청 없음)
+     */
+    public function resume(Subscription $subscription): Subscription
+    {
+        return $this->change($subscription, static fn (Subscription $record): bool => in_array($record->status, ['ACTIVE', 'PAST_DUE'], true) && $record->ends_at?->isFuture() === true, function (Subscription $record): bool {
+            $this->gateway->updateSubscription($record->portone_subscription_id, ['endDate' => null]);
+
+            return true;
+        });
+    }
+
+    /**
+     * 구독을 바로 끝낸다(EL-094, FR-183).
+     *
+     * @throws InvalidSubscriptionStatusException ENDED·EXPIRED일 때(요청 없음)
+     */
+    public function cancelNow(Subscription $subscription): Subscription
+    {
+        return $this->change($subscription, self::OPEN, function (Subscription $record): bool {
+            $this->gateway->cancelSubscription($record->portone_subscription_id);
+
+            return true;
+        });
+    }
+
+    /**
+     * 청구와 결제를 멈춘다(EL-095, FR-184).
+     *
+     * @throws InvalidSubscriptionStatusException ACTIVE가 아닐 때(요청 없음)
+     */
+    public function pause(Subscription $subscription): Subscription
+    {
+        return $this->change($subscription, ['ACTIVE'], function (Subscription $record): bool {
+            $this->gateway->pauseSubscription($record->portone_subscription_id);
+
+            return true;
+        });
+    }
+
+    /**
+     * EL-095를 되돌린다(EL-096, FR-184).
+     *
+     * @throws InvalidSubscriptionStatusException PAUSED가 아닐 때(요청 없음)
+     */
+    public function unpause(Subscription $subscription): Subscription
+    {
+        return $this->change($subscription, ['PAUSED'], function (Subscription $record): bool {
+            $this->gateway->resumeSubscription($record->portone_subscription_id);
+
+            return true;
+        });
+    }
+
+    /**
+     * 같은 Billable 모델의 다른 ISSUED 빌링키로 다음 결제부터 이 모델의 모든 구독을 결제한다(EL-083, FR-185).
+     *
+     * @throws InvalidSubscriptionStatusException ENDED·EXPIRED일 때(요청 없음)
+     * @throws InvalidBillingKeyException 빌링키 기록이 이 모델의 ISSUED 기록이 아닐 때(요청 없음)
+     */
+    public function changeBillingKey(Subscription $subscription, string $issueId): Subscription
+    {
+        return $this->change($subscription, self::OPEN, function (Subscription $record) use ($issueId): bool {
+            $billable = $record->billable()->first() ?? throw (new ModelNotFoundException)->setModel($record->billable_type, [$record->billable_id]);
+
+            [$billingKeyId, $billingKey] = $this->billingKeys->withExclusiveAccess($billable, $issueId, function (?BillingKey $key): array {
+                $plain = $key?->status === 'ISSUED' ? $this->billingKeys->plainKey($key) : null;
+
+                if ($key === null || $plain === null) {
+                    throw new InvalidBillingKeyException('The billing key is not an issued billing key of this Billable model.');
+                }
+
+                return [$key->id, $plain];
+            });
+
+            $customerId = $this->customers->ensureId($billable);
+            $this->gateway->createSubscriptionCustomer($customerId, $this->customerName($billable, $customerId), $this->customerEmail($billable), $billingKey);
+            $this->customers->setSubscriptionBillingKey($billable, $billingKeyId);
+
+            return true;
+        });
+    }
+
+    /**
+     * 구독 항목을 통째로 바꾼다(EL-105, FR-186). $items는 subscribe()의 모양이다.
+     *
+     * @param  array<array-key, mixed>  $items  상품 ID => 수량, 또는 수량 1인 상품 ID 목록
+     *
+     * @throws \InvalidArgumentException 항목이 없거나 수량이 1보다 작을 때(요청 없음)
+     * @throws InvalidSubscriptionStatusException ENDED·EXPIRED일 때(요청 없음)
+     */
+    public function swap(Subscription $subscription, array $items): Subscription
+    {
+        $list = $this->items($subscription->name, $items);
+
+        return $this->change($subscription, self::OPEN, function (Subscription $record) use ($list): bool {
+            $this->gateway->updateSubscription($record->portone_subscription_id, ['items' => $list]);
+
+            return true;
+        });
+    }
+
+    /**
+     * 한 상품의 수량을 바꾼다(EL-106, FR-186).
+     *
+     * @throws \InvalidArgumentException 수량이 1보다 작거나 구독에 그 상품이 없을 때(요청 없음)
+     * @throws InvalidSubscriptionStatusException ENDED·EXPIRED일 때(요청 없음)
+     */
+    public function updateQuantity(Subscription $subscription, string $productId, int $quantity): Subscription
+    {
+        return $this->changeItems($subscription, function (array $items) use ($productId, $quantity): array {
+            if (! array_key_exists($productId, $items)) {
+                throw new \InvalidArgumentException('The subscription has no item of this product.');
+            }
+
+            return [...$items, $productId => $quantity];
+        });
+    }
+
+    /**
+     * 항목을 더한다(EL-107, FR-186). 이미 있는 상품이면 그 수량에 더한다.
+     *
+     * @throws \InvalidArgumentException 수량이 1보다 작을 때(요청 없음)
+     * @throws InvalidSubscriptionStatusException ENDED·EXPIRED일 때(요청 없음)
+     */
+    public function addProduct(Subscription $subscription, string $productId, int $quantity = 1): Subscription
+    {
+        if ($quantity < 1) {
+            throw new \InvalidArgumentException('A subscription item quantity must be at least 1.');
+        }
+
+        return $this->changeItems($subscription, static fn (array $items): array => [...$items, $productId => ($items[$productId] ?? 0) + $quantity]);
+    }
+
+    /**
+     * 항목을 뺀다(EL-108, FR-186).
+     *
+     * @throws \InvalidArgumentException 구독에 그 상품이 없거나 마지막 항목일 때(요청 없음)
+     * @throws InvalidSubscriptionStatusException ENDED·EXPIRED일 때(요청 없음)
+     */
+    public function removeProduct(Subscription $subscription, string $productId): Subscription
+    {
+        return $this->changeItems($subscription, function (array $items) use ($productId): array {
+            if (! array_key_exists($productId, $items)) {
+                throw new \InvalidArgumentException('The subscription has no item of this product.');
+            }
+
+            unset($items[$productId]);
+
+            return $items;
+        });
+    }
+
+    /**
+     * 쿠폰을 붙인다(EL-098, FR-187). 할인을 먼저 확인한다(ERR-030).
+     *
+     * @throws InvalidSubscriptionStatusException ENDED·EXPIRED일 때(요청 없음)
+     * @throws InvalidCouponException 쿠폰의 할인이 없거나, 보관되었거나, 사용 기한이 지났을 때(쓰는 요청 없음)
+     */
+    public function applyCoupon(Subscription $subscription, Coupon $coupon): Subscription
+    {
+        return $this->change($subscription, self::OPEN, function (Subscription $record) use ($coupon): bool {
+            $this->assertRedeemable($coupon);
+            $this->gateway->addSubscriptionDiscount($record->portone_subscription_id, $coupon->toPortOne());
+
+            return true;
+        });
+    }
+
+    /**
+     * 할인의 모든 적용을 뗀다(EL-099, FR-187).
+     *
+     * @throws \InvalidArgumentException 할인 ID가 비었을 때(요청 없음)
+     * @throws InvalidSubscriptionStatusException ENDED·EXPIRED일 때(요청 없음)
+     */
+    public function removeCoupon(Subscription $subscription, string $discountId): Subscription
+    {
+        if ($discountId === '') {
+            throw new \InvalidArgumentException('A discount id must not be empty.');
+        }
+
+        return $this->change($subscription, self::OPEN, function (Subscription $record) use ($discountId): bool {
+            $this->gateway->removeSubscriptionDiscount($record->portone_subscription_id, $discountId);
+
+            return true;
+        });
+    }
+
+    /**
+     * 다음 청구일을 옮긴다(EL-109, FR-188). PortOne에는 그 날짜의 Asia/Seoul 날짜를 보낸다.
+     *
+     * @throws InvalidSubscriptionStatusException ACTIVE·PAST_DUE가 아닐 때(요청 없음)
+     */
+    public function changeBillingDate(Subscription $subscription, DateTimeInterface $date): Subscription
+    {
+        $nextBillingDate = CarbonImmutable::instance($date)->setTimezone(self::PORTONE_TIMEZONE)->toDateString();
+
+        return $this->change($subscription, ['ACTIVE', 'PAST_DUE'], function (Subscription $record) use ($nextBillingDate): bool {
+            $this->gateway->updateSubscription($record->portone_subscription_id, ['nextBillingDate' => $nextBillingDate]);
+
+            return true;
+        });
+    }
+
+    /**
+     * PortOne 청구서 메일을 켜거나 끈다(EL-110, FR-189).
+     *
+     * @throws InvalidSubscriptionStatusException ENDED·EXPIRED일 때(요청 없음)
+     */
+    public function sendInvoiceEmails(Subscription $subscription, bool $send): Subscription
+    {
+        return $this->change($subscription, self::OPEN, function (Subscription $record) use ($send): bool {
+            $this->gateway->updateSubscription($record->portone_subscription_id, ['sendInvoiceEmail' => $send]);
+
+            return true;
+        });
     }
 
     /**
@@ -489,6 +735,49 @@ class SubscriptionOperations
         $email = method_exists($billable, 'portoneCustomerEmail') ? $billable->portoneCustomerEmail() : $billable->getAttribute('email');
 
         return is_string($email) && $email !== '' ? $email : null;
+    }
+
+    /**
+     * SF-20: 기록 잠금 안에서 상태를 확인하고(받아들이지 않으면 InvalidSubscriptionStatusException, ERR-027), PortOne 요청 하나를 보낸 뒤 동기화한다(SF-17). $request가
+     * false를 돌려주면 아무것도 보내지 않은 것이므로 기록을 그대로 돌려준다.
+     *
+     * @param  list<string>|Closure(Subscription): bool  $accepts  받아들이는 상태 목록, 또는 판정 함수
+     * @param  Closure(Subscription): bool  $request  PortOne 요청을 보내는 함수
+     */
+    private function change(Subscription $subscription, array|Closure $accepts, Closure $request): Subscription
+    {
+        return $this->withExclusiveAccess($subscription->id, function () use ($subscription, $accepts, $request): Subscription {
+            $record = $this->subscriptions->find($subscription->id) ?? throw (new ModelNotFoundException)->setModel(Subscription::class, [$subscription->id]);
+            $accepted = is_array($accepts) ? in_array($record->status, $accepts, true) : $accepts($record);
+
+            if (! $accepted) {
+                throw new InvalidSubscriptionStatusException(sprintf('The subscription is %s, which this change does not accept.', $record->status));
+            }
+
+            return $request($record) ? $this->syncLocked($record->id, PaymentEventSource::Subscription) : $record;
+        });
+    }
+
+    /**
+     * EL-106 to EL-108: 현재 항목 기록으로 상품 ID => 수량 목록을 만들고, 한 가지를 바꿔 EL-105처럼 보낸다(FR-186). 바꾼 목록이 비었거나 수량이 1보다 작으면
+     * InvalidArgumentException(ERR-029)을 던지고 아무것도 보내지 않는다.
+     *
+     * @param  Closure(array<string, int>): array<string, int>  $apply  바꾼 목록을 돌려주는 함수
+     */
+    private function changeItems(Subscription $subscription, Closure $apply): Subscription
+    {
+        return $this->change($subscription, self::OPEN, function (Subscription $record) use ($apply): bool {
+            $current = [];
+
+            foreach ($record->items()->get() as $item) {
+                $current[$item->product_id] = ($current[$item->product_id] ?? 0) + $item->quantity;
+            }
+
+            $list = $this->items($record->name, $apply($current));
+            $this->gateway->updateSubscription($record->portone_subscription_id, ['items' => $list]);
+
+            return true;
+        });
     }
 
     /**
