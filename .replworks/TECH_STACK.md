@@ -17,7 +17,7 @@
 - Larastan: ^3.0
 - Node.js: ^22.12 || >=24
 - npm: used for JavaScript development tooling only
-- @portone/browser-sdk: ^0.1.13; the Developer installs it in the Application; the Package MUST NOT install it in the Application
+- @portone/browser-sdk: ^0.1.14; the Developer installs it in the Application; the Package MUST NOT install it in the Application
 - react: ^19.0 and @inertiajs/react: ^2.0; the Developer installs them in the Application for the files of EL-087 through EL-089; development-only in the Package, used by tests and workbench/
 - inertiajs/inertia-laravel: ^2.0; the Developer installs it in the Application for EL-090; require-dev only in the Package
 - TypeScript: the files of EL-087 through EL-089 are .tsx, matching the Laravel React starter kit; typescript ^5.0 is development-only, used only to type-check the stubs
