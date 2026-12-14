@@ -28,7 +28,7 @@
 - Enable the Developer to react to each payment status change exactly once, whatever caused it (browser return, webhook, expiry check, synchronization, refund, billing-key charge).
 - Enable the Developer to rely on every webhook being recorded before it has any effect, and on a repeated webhook having no further effect.
 - Enable the Developer to read the PortOne receipt URL of a payment.
-- Enable the Developer to choose the payment methods offered in the browser, including Korean easy-payment methods limited to card funding.
+- Enable the Developer to choose the payment methods offered in the browser, including Korean easy-payment methods.
 - Enable the Developer to issue, list, charge, and delete billing keys of a Billable model.
 - Enable the Developer to run PortOne subscriptions of a Billable model: start them with products, quantities, and coupons, pre-register them, change their items, billing date, and invoice email setting, pause, cancel, and resume them, and retry failed invoices until they expire.
 - Enable the Developer to create and archive PortOne subscription products and discounts, and to manage the store's invoice email templates.
@@ -228,10 +228,11 @@
   - cancelPayment of an invoice payment sends Transaction.Cancelled for the paymentId and Invoice.PaymentRefunded with invoiceId, subscriptionId, and customerId; the invoice stays PAID and payment.refunds gains the cancellation.
   - In the test environment getSubscriptionInvoices and getSubscriptionCustomerInvoices list only the first invoice of createSubscription, and getSubscriptionInvoicesAll lists none; getSubscriptionInvoice returns every invoice by id.
 
-### Easy payment methods [UNVERIFIED]
+### Easy payment methods
 
 - Documented by the browser SDK: requestPayment and requestIssueBillingKey accept easyPay.easyPayProvider and easyPay.availablePayMethods (CARD, CHARGE, TRANSFER, MONEY).
-- Unverified: whether each easy-payment provider of the PG channel honours availablePayMethods [CARD] so that the payment is funded only by a card, and how the lookup response reports the funding of an easy payment. Must be recorded live for each provider offered before FR-117 is relied on.
+- Which providers open, whether a provider honours availablePayMethods, and whether an easy payment can issue a billing key depend on the PG channel. The Package passes the configured values to the browser SDK and guarantees none of these.
+- Documented by the PortOne NHN KCP guide: billing-key issuance accepts cards only.
 
 ### PG channel
 
@@ -335,7 +336,7 @@
   - EL-034: expired_retention_days, environment variable PORTONE_EXPIRED_RETENTION_DAYS. Optional. Default: 90. Unit: days. Purpose: set how long an EXPIRED Payment record is kept before EL-035 selects it.
   - EL-037: amount_mismatch_cancel_reason, environment variable PORTONE_AMOUNT_MISMATCH_CANCEL_REASON. Optional. Default: 결제 금액 불일치로 자동 취소. Purpose: set the reason sent with the cancellation request of FR-068.
   - EL-053: pay_methods. Optional. Default: [CARD]. A list whose entries are CARD, EASY_PAY, or EASY_PAY:<provider> with a provider of the browser SDK EasyPayProvider list. Purpose: set the payment methods the published checkout offers (FR-115).
-  - EL-054: easy_pay_available_pay_methods. Optional. Default: [CARD]. A list of browser SDK EasyPayPaymentMethod values, or empty for no restriction. Purpose: limit what funds an easy payment (FR-117).
+  - EL-054: easy_pay_available_pay_methods. Optional. Default: empty. A list of browser SDK EasyPayPaymentMethod values passed as easyPay.availablePayMethods, or empty to pass none. Purpose: let the Developer narrow the funding methods an easy payment offers, where the PG channel supports it (FR-116, FR-117).
   - EL-055: duplicate_cancel_reason, environment variable PORTONE_DUPLICATE_CANCEL_REASON. Optional. Default: 중복 결제로 자동 취소. Purpose: set the reason sent with the cancellation request of FR-109.
   - EL-056: webhook_retention_days, environment variable PORTONE_WEBHOOK_RETENTION_DAYS. Optional. Default: 90. Unit: days. Purpose: set how long a processed Webhook record is kept before EL-062 selects it.
   - EL-057: billing_channel_key, environment variable PORTONE_BILLING_CHANNEL_KEY. Optional. Purpose: supply the PortOne channel key used for billing-key issuance (EL-089, EL-092).
@@ -993,7 +994,7 @@
 - Proration of subscription changes; PortOne applies changes from the next payment without proration.
 - Limits on how often a Coupon is used, per Payer or in total; the Application enforces them before EL-079, EL-098, or EL-103.
 - Retrying a failed automatic duplicate cancellation. The Developer finds DUPLICATE records and handles them; FR-083 records a later cancellation.
-- Server-side checks of how an easy payment was funded, until the observation of External Systems "Easy payment methods" exists.
+- Server-side checks of how an easy payment was funded.
 - Retrying a failed automatic cancellation. The Developer finds AMOUNT_MISMATCH records and handles them; when the Developer cancels such a payment at PortOne, FR-081 or EL-045 records it.
 
 ## Acceptance Criteria
@@ -1096,7 +1097,7 @@
 - AC-096: For a Billable model whose EL-069 returns false, two paid records both become PAID (FR-109).
 - AC-097: Two concurrent completions of two records of the same single-payment Billable model leave exactly one PAID (FR-112).
 - AC-098: A completion and a cancellation sync whose lookup carries receiptUrl store it in receipt_url; a lookup without it leaves receipt_url unchanged (FR-113, FR-114).
-- AC-099: With EL-053 set to [CARD, EASY_PAY:KAKAOPAY], the checkout shows two buttons in that order; preparing with EASY_PAY:KAKAOPAY returns payMethod EASY_PAY, easyPay.easyPayProvider KAKAOPAY, and easyPay.availablePayMethods [CARD]; a value outside EL-053 responds HTTP 422 and creates no record (FR-115, FR-116, ERR-021).
+- AC-099: With EL-053 set to [CARD, EASY_PAY:KAKAOPAY], the checkout shows two buttons in that order; preparing with EASY_PAY:KAKAOPAY returns payMethod EASY_PAY and easyPay.easyPayProvider KAKAOPAY, without easyPay.availablePayMethods; with EL-054 set to [CARD] it also returns easyPay.availablePayMethods [CARD]; a value outside EL-053 responds HTTP 422 and creates no record (FR-115, FR-116, ERR-021).
 - AC-100: EL-071 creates a PENDING Billing key record with a new Issue ID different from every Payment ID and sends no request; EL-072 returns exactly issueId, issueName, customerId (FR-118 to FR-120).
 - AC-101: EL-073 with a billing key that PortOne reports issued for the record's customer stores it encrypted, sets ISSUED, and dispatches BillingKeyIssued once; a repeated call returns it unchanged without a request; a key reported for another customer sets FAILED and throws BillingKeyNotIssuedException (FR-121, FR-122, FR-124, ERR-023).
 - AC-102: EL-075 deletes an ISSUED key at PortOne, sets DELETED, and dispatches BillingKeyDeleted; it refuses the subscription_billing_key of a Billable model with an ACTIVE subscription (FR-123, FR-124, ERR-024).
